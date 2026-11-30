@@ -2,17 +2,18 @@
 #include <set>
 #include <cassert>
 #include "../Misc/Singleton.h"
-#include "../RHI/RHIResource.h"
+#include "../Misc/Hash.h"
 #include "../RHI/RHIInterface.h"
+#include "RenderResource.h"
 
 class ShaderCache : public Singleton<ShaderCache>
 {
 public:
 	virtual ~ShaderCache() override = default;
-	ShaderCache(const ShaderCache& other) = delete;
-	ShaderCache(ShaderCache&& other) = delete;
-	ShaderCache& operator=(const ShaderCache& other) = delete;
-	ShaderCache& operator=(ShaderCache&& other) = delete;
+	ShaderCache(const ShaderCache& inOther) = delete;
+	ShaderCache(ShaderCache&& inOther) = delete;
+	ShaderCache& operator=(const ShaderCache& inOther) = delete;
+	ShaderCache& operator=(ShaderCache&& inOther) = delete;
 
 	void RegisterShader(ShaderInterface* inShader)
 	{
@@ -34,5 +35,5 @@ protected:
 	explicit ShaderCache() = default;
 
 private:
-	std::set<ShaderInterface*, ShaderInterface::Cmp> Shaders;
+	std::set<ShaderInterface*, Hash::CmpPtr<ShaderInterface>> Shaders;
 };

@@ -62,4 +62,6 @@ void CameraComponent::Translate(const Vector3& inDeltaTranslation)
 	Vector3 OrientedTranslationDelta = inDeltaTranslation;
 	VectorHelpers::RotateDegrees(OrientedTranslationDelta, TransformData.GetRotation());
 	TransformData.Translate(OrientedTranslationDelta);
+
+	MarkRenderStateDirty();
 }

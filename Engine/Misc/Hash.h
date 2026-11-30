@@ -25,4 +25,23 @@ namespace Hash
         h = (h ^ (h >> 33)) * p2; h = (h ^ (h >> 29)) * p3; h = (h ^ (h >> 32));
         return h;
     }
+
+    template<typename T>
+    struct CmpPtr
+    {
+        bool operator()(const T* inFirst, const T* inOther) const
+        {
+            return inFirst->GetHash() < inOther->GetHash();
+        }
+    };
+
+    template<typename T>
+    struct Cmp
+    {
+        bool operator()(const T& inFirst, const T& inOther) const
+        {
+            return inFirst.GetHash() < inOther.GetHash();
+        }
+    };
 }
+

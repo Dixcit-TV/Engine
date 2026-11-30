@@ -8,6 +8,7 @@
 #include "../RHIResource.h"
 #include "../../Renderer/RenderResource.h"
 #include "DX12Shader.h"
+#include "DX12PipelineState.h"
 
 #pragma comment (lib, "d3dcompiler.lib")
 #pragma comment (lib, "D3D12.lib")
@@ -189,6 +190,8 @@ DX12RHI::~DX12RHI()
     DxgiFactory = nullptr;
 }
 
+
+
 void DX12RHI::CompileShader(ShaderInterface* inShader) const
 {
 	DX12Shader* Dx12Shader = new DX12Shader();
@@ -201,7 +204,7 @@ void DX12RHI::CompileShader(ShaderInterface* inShader) const
     std::string target = std::format("{}_5_0", DX12Shader::TypeToShortTypeName(inShader->GetShaderType()));
 
     Microsoft::WRL::ComPtr<ID3DBlob> errorBlob;
-    HRESULT hr = D3DCompileFromFile(inShader->GetShaderFilePath().c_str(), nullptr, nullptr, inShader->GetShaderEntry().c_str(), target.c_str(), compileFlags, 0, Dx12Shader->ReleaseAndGetAddress(), errorBlob.GetAddressOf());
+    HRESULT hr = D3DCompileFromFile(inShader->GetShaderFilePath().c_str(), nullptr, D3D_COMPILE_STANDARD_FILE_INCLUDE, inShader->GetShaderEntry().c_str(), target.c_str(), compileFlags, 0, Dx12Shader->ReleaseAndGetAddress(), errorBlob.GetAddressOf());
 
     if (errorBlob)
     {
@@ -210,15 +213,122 @@ void DX12RHI::CompileShader(ShaderInterface* inShader) const
 
     ThrowIfFailed(hr);
 
-	inShader->SetShaderRHI(std::shared_ptr<RHIShader>(Dx12Shader));
+	inShader->SetShaderRHI(Dx12Shader);
 }
 
-RenderResource* DX12RHI::CreateCommittedResource(const RHIResourceDesc& inResourceDesc) const
+
+
+RenderResource* DX12RHI::CreateConstantBuffer(uint32_t inCount, uint32_t inStride, ResourceLifetime inLifetime)
+{
+    RHIResourceDesc ConstantBufferDesc = RHIResourceDesc::Buffer(inCount, inStride, ResourceFlag::RFLG_Upload, ResourceState::RS_GenericRead, D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT);
+    return CreateCommittedResource(ConstantBufferDesc, inLifetime);
+}
+
+RenderResource* DX12RHI::CreateVertexBuffer(uint32_t inCount, uint32_t inStride)
+{
+    RHIResourceDesc BufferDesc = RHIResourceDesc::Buffer(inCount, inStride);
+    DX12Resource* NewRHIResource = InternalCreateCommittedResource(BufferDesc);
+
+    DX12VertexResourceView* ResourceView = new DX12VertexResourceView();
+    ResourceView->View.BufferLocation = NewRHIResource->GetGPUVirtualAddress();
+    ResourceView->View.StrideInBytes = inStride;
+    ResourceView->View.SizeInBytes = BufferDesc.Width;
+
+    return new RenderResourceWithSRV(BufferDesc, NewRHIResource, ResourceView);
+}
+
+RenderResource* DX12RHI::CreateVertexBuffer(uint32_t inCount, uint32_t inStride, void* inInitialData)
+{
+    RHIResourceDesc UploadBufferDesc = RHIResourceDesc::Buffer(inCount, inStride, ResourceFlag::RFLG_Upload, ResourceState::RS_GenericRead);
+    RenderResource* UploadResource = CreateCommittedResource(UploadBufferDesc);
+    return CreateVertexBuffer(inCount, inStride, UploadResource, inInitialData);
+}
+
+RenderResource* DX12RHI::CreateVertexBuffer(uint32_t inCount, uint32_t inStride, RenderResource* inUploadResource, void* inInitialData)
+{
+    RenderResource* NewRenderResource = CreateVertexBuffer(inCount, inStride);
+    InternalUploadToResource(NewRenderResource, inUploadResource, inInitialData);
+    return NewRenderResource;
+}
+
+RenderResource* DX12RHI::CreateVertexBuffer(uint32_t inCount, uint32_t inStride, RenderResource** outUploadResource, void* inInitialData)
+{
+    RHIResourceDesc UploadBufferDesc = RHIResourceDesc::Buffer(inCount, inStride, ResourceFlag::RFLG_Upload, ResourceState::RS_GenericRead);
+    *outUploadResource = CreateCommittedResource(UploadBufferDesc, ResourceLifetime::RL_External);
+    return CreateVertexBuffer(inCount, inStride, *outUploadResource, inInitialData);
+}
+
+RenderResource* DX12RHI::CreateIndexBuffer(uint32_t inCount)
+{
+    RHIResourceDesc BufferDesc = RHIResourceDesc::Buffer(inCount, sizeof(uint32_t));
+    DX12Resource* NewRHIResource = InternalCreateCommittedResource(BufferDesc);
+
+    DX12IndexResourceView* ResourceView = new DX12IndexResourceView();
+    ResourceView->View.BufferLocation = NewRHIResource->GetGPUVirtualAddress();
+    ResourceView->View.Format = DXGI_FORMAT_R32_UINT;
+    ResourceView->View.SizeInBytes = BufferDesc.Width;
+
+    return new RenderResourceWithSRV(BufferDesc, NewRHIResource, ResourceView);
+}
+
+RenderResource* DX12RHI::CreateIndexBuffer(uint32_t inCount, void* inInitialData)
+{
+    RHIResourceDesc UploadBufferDesc = RHIResourceDesc::Buffer(inCount, sizeof(uint32_t), ResourceFlag::RFLG_Upload, ResourceState::RS_GenericRead);
+    RenderResource* UploadResource = CreateCommittedResource(UploadBufferDesc);
+    return CreateIndexBuffer(inCount, UploadResource, inInitialData);
+}
+
+RenderResource* DX12RHI::CreateIndexBuffer(uint32_t inCount, RenderResource* inUploadResource, void* inInitialData)
+{
+    RenderResource* NewRenderResource = CreateIndexBuffer(inCount);
+    InternalUploadToResource(NewRenderResource, inUploadResource, inInitialData);
+    return NewRenderResource;
+}
+
+RenderResource* DX12RHI::CreateIndexBuffer(uint32_t inCount, RenderResource** outUploadResource, void* inInitialData)
+{
+    RHIResourceDesc UploadBufferDesc = RHIResourceDesc::Buffer(inCount, sizeof(uint32_t), ResourceFlag::RFLG_Upload, ResourceState::RS_GenericRead);
+    *outUploadResource = CreateCommittedResource(UploadBufferDesc, ResourceLifetime::RL_External);
+    return CreateIndexBuffer(inCount, *outUploadResource, inInitialData);
+}
+
+RenderResource* DX12RHI::CreateCommittedResource(const RHIResourceDesc& inResourceDesc, ResourceLifetime inLifetime)
+{
+    RenderResource* NewRenderResource = new RenderResource(inResourceDesc, InternalCreateCommittedResource(inResourceDesc));
+    if (inLifetime == ResourceLifetime::RL_Frame)
+    {
+        FrameResources.push_back(NewRenderResource);
+    }
+    return NewRenderResource;
+}
+
+RenderResource* DX12RHI::CreateCommittedResource(const RHIResourceDesc& inResourceDesc, void* inInitialData, ResourceLifetime inLifetime)
+{
+    RHIResourceDesc UploadBufferDesc = RHIResourceDesc::Buffer(inResourceDesc.Width, ResourceFlag::RFLG_Upload, ResourceState::RS_GenericRead);
+    RenderResource* UploadResource = CreateCommittedResource(UploadBufferDesc);
+    return CreateCommittedResource(inResourceDesc, UploadResource, inInitialData, inLifetime);
+}
+
+RenderResource* DX12RHI::CreateCommittedResource(const RHIResourceDesc& inResourceDesc, RenderResource* inUploadResource, void* inInitialData, ResourceLifetime inLifetime)
+{
+    RenderResource* NewResource = CreateCommittedResource(inResourceDesc, inLifetime);
+    InternalUploadToResource(NewResource, inUploadResource, inInitialData);
+    return NewResource;
+}
+
+RenderResource* DX12RHI::CreateCommittedResource(const RHIResourceDesc& inResourceDesc, RenderResource** outUploadResource, void* inInitialData, ResourceLifetime inLifetime)
+{
+    RHIResourceDesc UploadBufferDesc = RHIResourceDesc::Buffer(inResourceDesc.Width, ResourceFlag::RFLG_Upload, ResourceState::RS_GenericRead);
+    *outUploadResource = CreateCommittedResource(UploadBufferDesc, ResourceLifetime::RL_External);
+    return CreateCommittedResource(inResourceDesc, *outUploadResource, inInitialData, inLifetime);
+}
+
+DX12Resource* DX12RHI::InternalCreateCommittedResource(const RHIResourceDesc& inResourceDesc) const
 {
     D3D12_RESOURCE_DESC Desc = DX12Helpers::ConvertDesc(inResourceDesc);
     D3D12_HEAP_PROPERTIES bufferHeapType = DX12Helpers::ConvertHeapProperties(inResourceDesc.Flags);
 
-    DX12Resource* Dx12Resource = new DX12Resource();
+    DX12Resource* NewRHIResource = new DX12Resource();
 
     ThrowIfFailed(
         D3dDevice->CreateCommittedResource(
@@ -227,47 +337,144 @@ RenderResource* DX12RHI::CreateCommittedResource(const RHIResourceDesc& inResour
             , &Desc
             , DX12Helpers::ConvertResourceState(inResourceDesc.States)
             , nullptr
-            , IID_PPV_ARGS(Dx12Resource->GetAddress())
+            , IID_PPV_ARGS(NewRHIResource->GetAddress())
         ));
 
-    return new RenderResource(inResourceDesc, Dx12Resource);
+    return NewRHIResource;
 }
 
-RenderResource* DX12RHI::CreateCommittedResource(const RHIResourceDesc& inResourceDesc, RenderResource* inUploadResource, void* InitialData) const
+void DX12RHI::InternalUploadToResource(RenderResource* inDestResource, RenderResource* inUploadResource, void* inInitialData) const
 {
-    RenderResource* OutResource = CreateCommittedResource(inResourceDesc);
-
-    if (InitialData && inUploadResource)
+    if (inDestResource && inDestResource->IsValid()
+        && inUploadResource && inUploadResource->IsValid()
+        && inInitialData)
     {
         D3D12_SUBRESOURCE_DATA subResourceData;
-        subResourceData.pData = InitialData;
-        subResourceData.RowPitch = inResourceDesc.Width;
+        subResourceData.pData = inInitialData;
+        subResourceData.RowPitch = inDestResource->GetDesc().Width;
         subResourceData.SlicePitch = subResourceData.RowPitch;
 
-        std::shared_ptr<DX12Resource> DestResource = OutResource->GetResource<DX12Resource>();
+        std::shared_ptr<DX12Resource> DestResource = inDestResource->GetResource<DX12Resource>();
         std::shared_ptr<DX12Resource> UploadResource = inUploadResource->GetResource<DX12Resource>();
 
-        D3D12_RESOURCE_BARRIER ResourceBarriers[]{
-            CD3DX12_RESOURCE_BARRIER::Transition(DestResource->Get(), D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_COPY_DEST)
-            , CD3DX12_RESOURCE_BARRIER::Transition(UploadResource->Get(), D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_COPY_SOURCE)
-        };
-        D3dCmdList->ResourceBarrier(2, ResourceBarriers);
+        D3D12_RESOURCE_BARRIER ResourceBarrier = CD3DX12_RESOURCE_BARRIER::Transition(DestResource->Get(), D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_COPY_DEST);
+        D3dCmdList->ResourceBarrier(1, &ResourceBarrier);
 
         UpdateSubresources<1>(D3dCmdList.Get(), DestResource->Get(), UploadResource->Get(), 0, 0, 1, &subResourceData);
 
-        D3D12_RESOURCE_BARRIER ResourceBarrier = CD3DX12_RESOURCE_BARRIER::Transition(DestResource->Get(), D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_GENERIC_READ);
+        ResourceBarrier = CD3DX12_RESOURCE_BARRIER::Transition(DestResource->Get(), D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_GENERIC_READ);
         D3dCmdList->ResourceBarrier(1, &ResourceBarrier);
     }
-
-    return OutResource;
 }
 
-RenderResource* DX12RHI::CreateCommittedResource(const RHIResourceDesc& inResourceDesc, RenderResource** outUploadResource, void* InitialData) const
+RHIRootSignature* DX12RHI::CreateRootSignature(const RHIRootSignatureDesc& inDesc) const 
 {
-    RHIResourceDesc UploadBufferDesc = RHIResourceDesc::Buffer(inResourceDesc.Width, ResourceFlag::RFLG_Upload);
-    *outUploadResource = CreateCommittedResource(UploadBufferDesc);
-    return CreateCommittedResource(inResourceDesc, *outUploadResource, InitialData);
+    return nullptr;
 }
+
+RHIPipelineState* DX12RHI::CreateGraphicsPipelineState(const RHIGraphicsPipelineStateDesc& inDesc) const 
+{ 
+    DX12PipelineState* NewPSO = new DX12PipelineState();
+
+    D3D12_PIPELINE_STATE_FLAGS PSOFlags = D3D12_PIPELINE_STATE_FLAG_NONE;
+#if defined(DEBUG) || defined(_DEBUG)
+    PSOFlags |= D3D12_PIPELINE_STATE_FLAG_TOOL_DEBUG;
+#endif
+
+    D3D12_GRAPHICS_PIPELINE_STATE_DESC PSODesc;
+    ZeroMemory(&PSODesc, sizeof(PSODesc));
+
+    DX12RootSignature* RootSign = static_cast<DX12RootSignature*>(inDesc.RootSignature);
+    assert(RootSign && "Invalid Root Signature.");
+    PSODesc.pRootSignature = RootSign->Get();
+
+    PSODesc.VS = DX12Helpers::GetShaderByteCodes(inDesc.VertexShader);
+    PSODesc.PS = DX12Helpers::GetShaderByteCodes(inDesc.PixelShader);
+    PSODesc.DS = DX12Helpers::GetShaderByteCodes(inDesc.DomainShader);
+    PSODesc.HS = DX12Helpers::GetShaderByteCodes(inDesc.HullShader);
+    PSODesc.GS = DX12Helpers::GetShaderByteCodes(inDesc.GeometryShader);
+    //PSODesc.StreamOutput;
+
+    PSODesc.BlendState = DX12Helpers::ConvertBlendDesc(inDesc.Blend, inDesc.NumRenderTargets);
+    PSODesc.SampleMask = inDesc.SampleMask;
+    PSODesc.RasterizerState = DX12Helpers::ConvertRasterizerState(inDesc.Rasterizer);
+    PSODesc.DepthStencilState = DX12Helpers::ConvertDepthStencilState(inDesc.DepthStencil);
+    PSODesc.InputLayout = { reinterpret_cast<const D3D12_INPUT_ELEMENT_DESC*>(inDesc.InputLayout.data()), (unsigned int)inDesc.InputLayout.size() };
+    //PSODesc.IBStripCutValue;
+    PSODesc.PrimitiveTopologyType = DX12Helpers::ConvertPrimitiveTopologyType(inDesc.TopologyType);
+    PSODesc.NumRenderTargets = inDesc.NumRenderTargets;
+
+    for (uint8_t RTIdx = 0; RTIdx < PSODesc.NumRenderTargets; ++RTIdx)
+        PSODesc.RTVFormats[RTIdx] = DX12Helpers::ConvertFormat(inDesc.RenderTargetFormats[RTIdx]);
+
+    PSODesc.DSVFormat = DX12Helpers::ConvertFormat(inDesc.DepthStencilFormat);
+
+    PSODesc.SampleDesc.Count = inDesc.SampleDesc.Count;
+    PSODesc.SampleDesc.Quality = inDesc.SampleDesc.Quality;
+
+    PSODesc.NodeMask = 0;
+    //PSODesc.CachedPSO;
+    PSODesc.Flags = PSOFlags;
+
+    ThrowIfFailed(D3dDevice->CreateGraphicsPipelineState(&PSODesc, IID_PPV_ARGS(NewPSO->ReleaseAndGetAddress())));
+
+    return nullptr; 
+}
+
+
+
+void DX12RHI::SetGraphicsRootSignature(RHIRootSignature* inRootSignature) 
+{
+    DX12RootSignature* RootSign = static_cast<DX12RootSignature*>(inRootSignature);
+    assert(RootSign && "Invalid Root Signature.");
+    D3dCmdList->SetGraphicsRootSignature(RootSign->Get());
+}
+
+void DX12RHI::SetPipelineState(RHIPipelineState* inPipelineState) 
+{
+    DX12PipelineState* PSO = static_cast<DX12PipelineState*>(inPipelineState);
+    assert(PSO && "Invalid PSO.");
+    D3dCmdList->SetPipelineState(PSO->Get());
+}
+
+void DX12RHI::SetPrimitiveTopology(PrimitiveTopology inTopology) 
+{
+    D3dCmdList->IASetPrimitiveTopology(DX12Helpers::ConvertPrimitiveTopology(inTopology));
+}
+
+void DX12RHI::SetVertexBuffer(RenderResourceWithSRV* inVertexBuffer, uint32_t inSlot)
+{
+    std::shared_ptr<DX12VertexResourceView> BufferView = inVertexBuffer->GetView<DX12VertexResourceView>();
+    assert(BufferView.get() && "Resource passed doesn't have an VertexBuffer view");
+    D3dCmdList->IASetVertexBuffers(inSlot, 1, &BufferView->View);
+}
+
+void DX12RHI::SetIndexBuffer(RenderResourceWithSRV* inIndexBuffer)
+{
+    std::shared_ptr<DX12IndexResourceView> BufferView = inIndexBuffer->GetView<DX12IndexResourceView>();
+    assert(BufferView.get() && "Resource passed doesn't have an IndexBuffer view");
+    D3dCmdList->IASetIndexBuffer(&BufferView->View);
+}
+
+void DX12RHI::SetGraphicsRootConstantBufferView(RenderResource* inBuffer, uint32_t inRootIndex, uint64_t inByteOffset)
+{
+    inRootIndex;
+    inBuffer;
+    inByteOffset;
+    //ID3D12DescriptorHeap* cbvDescHeaps[]{ ConstantBufferHeap.Get() };
+    //D3dCmdList->SetDescriptorHeaps(_countof(cbvDescHeaps), cbvDescHeaps);
+    //
+    //CD3DX12_GPU_DESCRIPTOR_HANDLE cbvHandle(ConstantBufferHeap->GetGPUDescriptorHandleForHeapStart());
+    //cbvHandle.Offset(0, CbvSrvDescriptorSize);
+    //D3dCmdList->SetGraphicsRootDescriptorTable(0, cbvHandle);
+}
+
+void DX12RHI::DrawIndexedInstanced(uint32_t inIndexCount, uint32_t inInstanceCount, uint32_t inStartIndex, int32_t inBaseVertex, uint32_t inStartInstance) 
+{
+    D3dCmdList->DrawIndexedInstanced(inIndexCount, inInstanceCount, inStartIndex, inBaseVertex, inStartInstance);
+}
+
+
 
 void DX12RHI::ExecuteCommandList()
 {
@@ -291,7 +498,15 @@ void DX12RHI::FlushCommandQueue()
         WaitForSingleObject(eventHandle, INFINITE);
         CloseHandle(eventHandle);
     }
+
+    for (RenderResource* Resource : FrameResources)
+    {
+        delete Resource;
+    }
+    FrameResources.clear();
 }
+
+
 
 void DX12RHI::StartFrame()
 {

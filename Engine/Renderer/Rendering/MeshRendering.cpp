@@ -5,3 +5,10 @@ class BasicVertexShader : public Shader<BasicVertexShader, L"Engine/Resource/Sha
 {
 	
 };
+IMPLEMENT_SHADER(BasicVertexShader)
+
+class BasicPixelShader : public Shader<BasicPixelShader, L"Engine/Resource/Shaders/BasePixelShader.hlsl", "main", PixelShader>
+{
+
+};
+IMPLEMENT_SHADER(BasicPixelShader)

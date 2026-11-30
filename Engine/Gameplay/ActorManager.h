@@ -10,10 +10,10 @@ class ActorManager : public Singleton<ActorManager>
 {
 public:
 	virtual ~ActorManager() = default;
-	ActorManager(const ActorManager& other) = delete;
-	ActorManager(ActorManager&& other) = delete;
-	ActorManager& operator=(const ActorManager& other) = delete;
-	ActorManager& operator=(ActorManager&& other) = delete;
+	ActorManager(const ActorManager& inOther) = delete;
+	ActorManager(ActorManager&& inOther) = delete;
+	ActorManager& operator=(const ActorManager& inOther) = delete;
+	ActorManager& operator=(ActorManager&& inOther) = delete;
 
 	void Shutdown();
 

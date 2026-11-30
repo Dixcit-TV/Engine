@@ -40,7 +40,7 @@ void Application::Run()
         AppRenderer->RenderFrame();
     }
 
-    Shutdown();
     ActorManager::Get().Shutdown();
+    Shutdown();
     AppRenderer->Shutdown();
 }

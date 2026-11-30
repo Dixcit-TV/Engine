@@ -11,10 +11,10 @@ public:
 	}
 
 	virtual ~Singleton() = default;
-	Singleton(const Singleton& other) = delete;
-	Singleton(Singleton&& other) = delete;
-	Singleton& operator=(const Singleton& other) = delete;
-	Singleton& operator=(Singleton&& other) = delete;
+	Singleton(const Singleton& inOther) = delete;
+	Singleton(Singleton&& inOther) = delete;
+	Singleton& operator=(const Singleton& inOther) = delete;
+	Singleton& operator=(Singleton&& inOther) = delete;
 
 protected:
 	explicit Singleton() = default;

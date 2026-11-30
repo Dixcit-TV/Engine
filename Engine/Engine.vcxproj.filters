@@ -111,6 +111,15 @@
     <ClInclude Include="Gameplay\RenderStates.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="Renderer\RenderCommandScheduler.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="RHI\RHIPipelineState.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="RHI\DX12RHI\DX12PipelineState.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Renderer\Renderer.cpp">
@@ -164,7 +173,7 @@
     <ClCompile Include="Gameplay\RenderStates.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="Renderer\RenderCommandScheduler.h">
+    <ClCompile Include="Renderer\RenderResource.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

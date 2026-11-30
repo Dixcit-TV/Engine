@@ -1,4 +1,4 @@
-#include "BaseShadertypes.hlsl"
+#include "BaseShaderTypes.hlsl"
 
 static float3 gLightDir = float3(0.57735f, -0.57735f, 0.57735f);
 

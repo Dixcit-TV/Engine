@@ -1,4 +1,4 @@
-#include "BaseShadertypes.hlsl"
+#include "BaseShaderTypes.hlsl"
 
 cbuffer cbPerObject : register(b0)
 {

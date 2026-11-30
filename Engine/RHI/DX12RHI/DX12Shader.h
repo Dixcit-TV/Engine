@@ -6,9 +6,11 @@
 class DX12Shader final : public RHIShader
 {
 public:
-	DX12Shader() : RHIShader()
-		, CompiledBlob()
-	{}
+	DX12Shader() : RHIShader(), CompiledBlob() {}
+	DX12Shader(const DX12Shader& other) = delete;
+	DX12Shader(DX12Shader&& other) = delete;
+	DX12Shader& operator=(const DX12Shader& other) = delete;
+	DX12Shader& operator=(DX12Shader&& other) = delete;
 
 	BYTE* GetBlob() const { return CompiledBlob ? reinterpret_cast<BYTE*>(CompiledBlob->GetBufferPointer()) : nullptr; }
 	SIZE_T GetBlobSize() const { return CompiledBlob ? CompiledBlob->GetBufferSize() : 0; }

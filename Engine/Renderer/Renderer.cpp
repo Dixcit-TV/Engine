@@ -10,20 +10,27 @@ void Renderer::Init(RHIType inType, const Viewport& inViewport, const std::uniqu
     RHI = RHIInterface::Create(inType, inViewport, inWindow);
 
 	ShaderCache::Get().CompileAllShaders(RHI.get());
-
-    Scene.Init();
 }
 
 void Renderer::Shutdown()
 {
-    RenderFrame();
+    RenderCommandScheduler::Submit(RHI.get(), Scene);
+    RHI->FlushCommandQueue();
 }
 
 void Renderer::RenderFrame()
 {
     RHI->StartFrame();
     RenderCommandScheduler::Submit(RHI.get(), Scene);
+    Scene.InitViews();
 
+    const std::vector<RenderView>& Views = Scene.GetActiveViews();
+    const std::vector<StaticMeshRenderStates*>& Meshes = Scene.GetMeshes();
+
+    for (const RenderView& View : Views)
+    {
+
+    }
 
     RHI->EndFrame();
 }

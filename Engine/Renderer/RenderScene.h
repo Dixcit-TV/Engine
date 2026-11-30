@@ -1,17 +1,17 @@
 #pragma once
 #include <vector>
 #include "../App/Viewport.h"
+#include "../Math/Matrix.h"
 
 class CameraRenderStates;
 class StaticMeshRenderStates;
 
-class RenderView
+struct RenderView
 {
-public:
-	RenderView(const Viewport& inViewport) : Viewport(inViewport) {}
-
-private:
 	Viewport Viewport;
+	Matrix44 View;
+	Matrix44 Projection;
+	Matrix44 ViewProjection;
 };
 
 class RenderScene
@@ -19,7 +19,9 @@ class RenderScene
 public:
 	RenderScene() = default;
 
-	void Init() {}
+	void InitViews();
+	const std::vector<RenderView>& GetActiveViews() { return Views; }
+	const std::vector<StaticMeshRenderStates*>& GetMeshes() { return StaticMeshes; }
 
 	void AddCameraRenderStates(CameraRenderStates* RenderStates)
 	{
@@ -54,5 +56,7 @@ public:
 private:
 	std::vector<CameraRenderStates*> Cameras;
 	std::vector<StaticMeshRenderStates*> StaticMeshes;
+
+	std::vector<RenderView> Views;
 };
 

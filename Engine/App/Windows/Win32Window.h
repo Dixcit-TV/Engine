@@ -9,10 +9,10 @@ class Win32Window final : public WindowInterface
 {
 public:
 	virtual ~Win32Window() override = default;
-	Win32Window(const Win32Window& other) = delete;
-	Win32Window(Win32Window&& other) = delete;
-	Win32Window& operator=(const Win32Window& other) = delete;
-	Win32Window& operator=(Win32Window&& other) = delete;
+	Win32Window(const Win32Window& inOther) = delete;
+	Win32Window(Win32Window&& inOther) = delete;
+	Win32Window& operator=(const Win32Window& inOther) = delete;
+	Win32Window& operator=(Win32Window&& inOther) = delete;
 
 	void* GetHandle() const override { return static_cast<void*>(HWnd); }
 	const std::wstring& GetName() const override { return WindowName; }

@@ -30,8 +30,10 @@
     <ClInclude Include="Gameplay\RenderStates.h" />
     <ClInclude Include="Renderer\ShaderCache.h" />
     <ClInclude Include="Misc\Singleton.h" />
+    <ClInclude Include="Renderer\RenderCommandScheduler.h" />
     <ClInclude Include="Renderer\RenderResource.h" />
     <ClInclude Include="Renderer\RenderScene.h" />
+    <ClInclude Include="RHI\DX12RHI\DX12PipelineState.h" />
     <ClInclude Include="RHI\DX12RHI\DX12Resource.h" />
     <ClInclude Include="RHI\DX12RHI\DX12RHI.h" />
     <ClInclude Include="Math\Vector.h" />
@@ -41,6 +43,7 @@
     <ClInclude Include="App\WindowInterface.h" />
     <ClInclude Include="App\Windows\Win32Window.h" />
     <ClInclude Include="RHI\DX12RHI\DX12Shader.h" />
+    <ClInclude Include="RHI\RHIPipelineState.h" />
     <ClInclude Include="RHI\RHIResource.h" />
     <ClInclude Include="RHI\RHIInterface.h" />
     <ClInclude Include="Gameplay\Components\StaticMeshComponent.h" />
@@ -55,8 +58,8 @@
     <ClCompile Include="Gameplay\Components\CameraComponent.cpp" />
     <ClCompile Include="Math\MathHelpers.cpp" />
     <ClCompile Include="AssetManagement\Mesh.cpp" />
-    <ClCompile Include="Renderer\RenderCommandScheduler.h" />
     <ClCompile Include="Renderer\Rendering\MeshRendering.cpp" />
+    <ClCompile Include="Renderer\RenderResource.cpp" />
     <ClCompile Include="Renderer\RenderScene.cpp" />
     <ClCompile Include="Gameplay\RenderStates.cpp" />
     <ClCompile Include="RHI\DX12RHI\DX12RHI.cpp" />

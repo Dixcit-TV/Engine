@@ -24,10 +24,9 @@ void Mesh::BuildRenderResources()
 
 	RenderCommandScheduler::Enqueue([NewRenderData, inVertices = Vertices, inIndices = Indices](RHIInterface* inRHI, RenderScene&)
 		{
-			RHIResourceDesc BufferDesc = RHIResourceDesc::Buffer((uint32_t)inVertices.size(), sizeof(Vertex));
-			NewRenderData->VertexBuffer = inRHI->CreateCommittedResource(BufferDesc, &NewRenderData->VertexUploadBuffer, (void*)inVertices.data());
-
-			BufferDesc = RHIResourceDesc::Buffer((uint32_t)inIndices.size(), sizeof(uint32_t));
-			NewRenderData->IndexBuffer = inRHI->CreateCommittedResource(BufferDesc, &NewRenderData->IndexUploadBuffer, (void*)inVertices.data());
+			NewRenderData->VertexCount = static_cast<uint32_t>(inVertices.size());
+			NewRenderData->IndexCount = static_cast<uint32_t>(inIndices.size());
+			NewRenderData->VertexBuffer = inRHI->CreateVertexBuffer(NewRenderData->VertexCount, sizeof(Vertex), (void*)inVertices.data());
+			NewRenderData->IndexBuffer = inRHI->CreateIndexBuffer(NewRenderData->IndexCount, (void*)inIndices.data());
 		});
 }

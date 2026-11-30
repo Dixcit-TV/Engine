@@ -134,7 +134,7 @@ enum class ResourceFlag : uint16_t
 enum class ResourceState : uint32_t
 {
 	RS_Common = 0,
-	RS_ConstantBuffer = 1 << 0,
+	RS_VertexAndConstantBuffer = 1 << 0,
 	RS_IndexBuffer = 1 << 1,
 	RS_RenderTarget = 1 << 2,
 	RS_UAV = 1 << 3,
@@ -150,9 +150,21 @@ enum class ResourceState : uint32_t
 	RS_ResolveSource = 1 << 13,
 	RS_RayTracingAccStructure = 1 << 14,
 	RS_ShadingRateSource = 1 << 15,
+	RS_GenericRead = RS_VertexAndConstantBuffer | RS_IndexBuffer | RS_NonPixelShader | RS_PixelShader | RS_IndirectArg | RS_CopySource,
+	RS_AllShaders = RS_NonPixelShader | RS_PixelShader,
 	RS_Present = 1 << 16,
-	RS_GenericRead = RS_ConstantBuffer | RS_IndexBuffer | RS_RenderTarget | RS_UAV | RS_IndirectArg | RS_CopySource,
-	RS_AllShaders = RS_NonPixelShader | RS_PixelShader
+};
+
+enum class TextureLayout : uint8_t
+{
+	TL_Unknown = 0,
+	TL_Row_Major = 1
+};
+
+enum class ResourceLifetime : uint8_t
+{
+	RL_Frame
+	, RL_External
 };
 
 struct SampleInfo
@@ -164,7 +176,7 @@ struct SampleInfo
 struct RHIResourceDesc
 {
 	SampleInfo SampleDesc{ 1,0 };
-	uint32_t Alignment = 1;
+	uint32_t Alignment = 0;
 	uint32_t Width = 1;
 	uint32_t Height = 1;
 	ResourceState States = ResourceState::RS_Common;
@@ -173,30 +185,31 @@ struct RHIResourceDesc
 	uint8_t MipLevels = 1;
 	ResourceType Type = ResourceType::RT_Unknown;
 	ResourceFormat Format = ResourceFormat::RF_Unknown;
+	TextureLayout Layout = TextureLayout::TL_Unknown;
 
-	static inline RHIResourceDesc Buffer(uint32_t inWidth, ResourceFlag inFlags = ResourceFlag::RFLG_None, ResourceState inInitialState = ResourceState::RS_Common, uint32_t inAlignment = 0)
+	static inline RHIResourceDesc Buffer(uint32_t inWidth, ResourceFlag inFlags = ResourceFlag::RFLG_None, ResourceState inInitialState = ResourceState::RS_Common)
 	{
-		return RHIResourceDesc{ { 1,0 }, inAlignment, inWidth, 1, inInitialState, 1, inFlags, 1, ResourceType::RT_Buffer, ResourceFormat::RF_Unknown };
+		return RHIResourceDesc{ { 1,0 }, 0, inWidth, 1, inInitialState, 1, inFlags, 1, ResourceType::RT_Buffer, ResourceFormat::RF_Unknown, TextureLayout::TL_Row_Major };
 	}
 
 	static inline RHIResourceDesc Buffer(uint32_t inCount, uint32_t inStride, ResourceFlag inFlags = ResourceFlag::RFLG_None, ResourceState inInitialState = ResourceState::RS_Common, uint32_t inAlignment = 0)
 	{
-		return RHIResourceDesc{ { 1,0 }, inAlignment, inCount * MathHelpers::RoundUpTo(inStride, inAlignment), 1, inInitialState, 1, inFlags, 1, ResourceType::RT_Buffer, ResourceFormat::RF_Unknown };
+		return RHIResourceDesc{ { 1,0 }, 0, inCount * MathHelpers::RoundUpTo(inStride, inAlignment), 1, inInitialState, 1, inFlags, 1, ResourceType::RT_Buffer, ResourceFormat::RF_Unknown, TextureLayout::TL_Row_Major };
 	}
 
-	static inline RHIResourceDesc Texture1D(uint32_t inWidth, ResourceFormat inFormat, uint16_t inSlice = 1, uint8_t inMipLevels = 1, ResourceFlag inFlags = ResourceFlag::RFLG_None, ResourceState inInitialState = ResourceState::RS_Common, uint32_t inAlignment = 0)
+	static inline RHIResourceDesc Texture1D(uint32_t inWidth, ResourceFormat inFormat, uint16_t inSlice = 1, uint8_t inMipLevels = 1, ResourceFlag inFlags = ResourceFlag::RFLG_None, ResourceState inInitialState = ResourceState::RS_Common)
 	{
-		return RHIResourceDesc{ { 1,0 }, inAlignment, inWidth, 1, inInitialState, inSlice, inFlags, inMipLevels, ResourceType::RT_Texture1D, inFormat };
+		return RHIResourceDesc{ { 1,0 }, 0, inWidth, 1, inInitialState, inSlice, inFlags, inMipLevels, ResourceType::RT_Texture1D, inFormat };
 	}
 
-	static inline RHIResourceDesc Texture2D(uint32_t inWidth, uint32_t inHeight, ResourceFormat inFormat, uint16_t inSlice = 1, uint8_t inMipLevels = 1, ResourceFlag inFlags = ResourceFlag::RFLG_None, ResourceState inInitialState = ResourceState::RS_Common, uint32_t inAlignment = 0, const SampleInfo& inSampleInfo = { 1,0 })
+	static inline RHIResourceDesc Texture2D(uint32_t inWidth, uint32_t inHeight, ResourceFormat inFormat, uint16_t inSlice = 1, uint8_t inMipLevels = 1, ResourceFlag inFlags = ResourceFlag::RFLG_None, ResourceState inInitialState = ResourceState::RS_Common, const SampleInfo& inSampleInfo = { 1,0 })
 	{
-		return RHIResourceDesc{ inSampleInfo, inAlignment, inWidth, inHeight, inInitialState, inSlice, inFlags, inMipLevels, ResourceType::RT_Texture2D, inFormat };
+		return RHIResourceDesc{ inSampleInfo, 0, inWidth, inHeight, inInitialState, inSlice, inFlags, inMipLevels, ResourceType::RT_Texture2D, inFormat };
 	}
 
-	static inline RHIResourceDesc Texture3D(uint32_t inWidth, uint32_t inHeight, uint16_t inDepth, ResourceFormat inFormat, uint8_t inMipLevels = 1, ResourceFlag inFlags = ResourceFlag::RFLG_None, ResourceState inInitialState = ResourceState::RS_Common, uint32_t inAlignment = 0)
+	static inline RHIResourceDesc Texture3D(uint32_t inWidth, uint32_t inHeight, uint16_t inDepth, ResourceFormat inFormat, uint8_t inMipLevels = 1, ResourceFlag inFlags = ResourceFlag::RFLG_None, ResourceState inInitialState = ResourceState::RS_Common)
 	{
-		return RHIResourceDesc{ { 1,0 }, inAlignment, inWidth, inHeight, inInitialState, inDepth, inFlags, inMipLevels, ResourceType::RT_Texture3D, inFormat };
+		return RHIResourceDesc{ { 1,0 }, 0, inWidth, inHeight, inInitialState, inDepth, inFlags, inMipLevels, ResourceType::RT_Texture3D, inFormat };
 	}
 };
 
@@ -208,51 +221,23 @@ protected:
 	RHIResource() = default;
 };
 
+class RHIResourceView
+{
+public:
+	virtual ~RHIResourceView() = default;
+protected:
+	RHIResourceView() = default;
+};
 
 class RHIShader
 {
 public:
 	virtual ~RHIShader() = default;
+	RHIShader(const RHIShader& other) = delete;
+	RHIShader(RHIShader&& other) = delete;
+	RHIShader& operator=(const RHIShader& other) = delete;
+	RHIShader& operator=(RHIShader&& other) = delete;
 
 protected:
 	RHIShader() = default;
-};
-
-enum EShaderType : uint8_t
-{
-	VertexShader
-	, PixelShader
-	, HullShader
-	, DomainShader
-	, GeometryShader
-	, ComputeShader
-};
-
-class ShaderInterface
-{
-public:
-	virtual ~ShaderInterface() = default;
-	ShaderInterface(const ShaderInterface& other) = delete;
-	ShaderInterface(ShaderInterface&& other) = delete;
-	ShaderInterface& operator=(const ShaderInterface& other) = delete;
-	ShaderInterface& operator=(ShaderInterface&& other) = delete;
-
-	struct Cmp
-	{
-		bool operator()(const ShaderInterface* First, const ShaderInterface* Other) const
-		{
-			return First->GetHash() < Other->GetHash();
-		}
-	};
-
-	virtual void SetShaderRHI(std::shared_ptr<RHIShader> inShaderRHI) = 0;
-	virtual const std::string& GetShaderName() const = 0;
-	virtual const std::wstring& GetShaderFilePath() const = 0;
-	virtual const std::string& GetShaderEntry() const = 0;
-	virtual EShaderType GetShaderType() const = 0;
-
-protected:
-	ShaderInterface() = default;
-
-	virtual uint64_t GetHash() const = 0;
 };

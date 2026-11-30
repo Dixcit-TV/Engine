@@ -249,6 +249,7 @@ struct VectorType<Type, 4>
 		X = static_cast<Type>(Other.X);
 		Y = static_cast<Type>(Other.Y);
 		Z = static_cast<Type>(Other.Z);
+		W = static_cast<Type>(Other.W);
 		return *this;
 	}
 
@@ -258,6 +259,7 @@ struct VectorType<Type, 4>
 		X = static_cast<Type>(Other.X);
 		Y = static_cast<Type>(Other.Y);
 		Z = static_cast<Type>(Other.Z);
+		W = static_cast<Type>(Other.W);
 		return *this;
 	}
 };

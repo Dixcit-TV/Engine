@@ -5,7 +5,7 @@
 #include "../Math/MathHelpers.h"
 
 CameraRenderStates::CameraRenderStates(const CameraComponent* inComponent)
-	: View(inComponent->GetTransform().ToMatrixNoScale())
+	: View(inComponent->GetTransform().ToMatrixNoScale().Inverse())
 	, Projection(MatrixHelpers::MakeProjectionMatrix(inComponent->GetFOV(), inComponent->GetAspectRatio(), inComponent->GetNearPlane(), inComponent->GetFarPlane()))
 	, ViewProjection(View * Projection)
 {

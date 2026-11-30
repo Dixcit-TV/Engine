@@ -7,7 +7,7 @@ struct Viewport
 	unsigned int Width = 0;
 	unsigned int Height = 0;
 	float MinDepth = 0.f;
-	float MaxDepth = 0.f;
+	float MaxDepth = 1.f;
 
 	bool IsValid() const
 	{

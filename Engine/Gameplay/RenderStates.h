@@ -12,6 +12,10 @@ class CameraRenderStates
 public:
 	CameraRenderStates(const CameraComponent* inComponent);
 
+	const Matrix44& GetViewMatrix() const { return View; }
+	const Matrix44& GetProjectionMatrix() const { return Projection; }
+	const Matrix44& GetViewProjectionMatrix() const { return ViewProjection; }
+
 private:
 	Matrix44 View;
 	Matrix44 Projection;

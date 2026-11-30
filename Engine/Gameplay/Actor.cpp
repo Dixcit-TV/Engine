@@ -14,6 +14,7 @@ void Actor::AddComponent(Component* inComponents)
 { 
 	Components.push_back(inComponents); 
 	inComponents->SetOwner(this);
+	inComponents->Initialize();
 }
 
 void Actor::RemoveComponent(Component* inComponents)

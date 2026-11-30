@@ -101,7 +101,7 @@ struct FPSCounter
 			UINT FPS = FrameCount - FrameCountSinceLastUpdate;
 			float FrameTime = SecondsPerUpdate * 1000.f / FPS;
 
-			Callback(FPS, FrameTime);
+			if (Callback) Callback(FPS, FrameTime);
 
 			FrameCountSinceLastUpdate = FrameCount;
 			FPSCounterElapsedTime -= SecondsPerUpdate;

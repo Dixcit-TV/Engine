@@ -90,7 +90,7 @@ public:
 	void MarkRenderStateValid() { bIsDirty = false; }
 
 protected:
-	explicit Renderable() : bIsDirty(true) {}
+	explicit Renderable() : bIsDirty(true) { MarkRenderStateDirty(); }
 
 private:
 	bool bIsDirty;

@@ -7,6 +7,8 @@ void ActorManager::Shutdown()
 	{
 		delete actor;
 	}
+
+	Actors.clear();
 }
 
 void ActorManager::Tick(double inDeltaTime)

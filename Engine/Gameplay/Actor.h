@@ -13,9 +13,7 @@ public:
 	T* AddComponent(Args&&... inArguments)
 	{
 		T* NewComponent = new T(std::forward<Args>(inArguments)...);
-		Components.push_back(NewComponent);
-		NewComponent->SetOwner(this);
-
+		AddComponent(NewComponent);
 		return NewComponent;
 	}
 
@@ -25,7 +23,7 @@ public:
 	template<typename T, typename = std::enable_if_t<std::is_base_of_v<Component, T>>>
 	T* GetComponent() const
 	{
-		auto It{ std::find_if(std::cbegin(Components), std::cend(Components), [](const Component* inComp) { return dynamic_cast<T*>(inComp); }) };
+		auto It{ std::find_if(std::cbegin(Components), std::cend(Components), [](Component* inComp) { return dynamic_cast<T*>(inComp); }) };
 		return It != std::cend(Components) ? static_cast<T*>(*It) : nullptr;
 	}
 
@@ -34,7 +32,7 @@ public:
 	{
 		std::vector<T*> Ret;
 		std::for_each(std::cbegin(Components), std::cend(Components)
-			, [&Ret](const Component* inComp)
+			, [&Ret](Component* inComp)
 			{
 				if (T* Comp = dynamic_cast<T*>(inComp))
 				{

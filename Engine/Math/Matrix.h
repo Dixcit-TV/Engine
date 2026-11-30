@@ -60,7 +60,7 @@ struct MatrixType
 	static inline MatrixType<Type, M, M> Identity()
 	{
 		MatrixType<Type, M, M> Res;
-		memset(*Res, 0, sizeof(Res));
+		memset(Res.Data, 0, sizeof(Res.Data));
 
 		for (int I = 0; I < M; ++I)
 		{
@@ -123,15 +123,17 @@ struct MatrixType
 		MatrixType Inverse = Identity();
 		constexpr Type Epsilon = std::numeric_limits<Type>::epsilon();
 
+		MatrixType Copy = *this;
+
 		for (int I = 0; I < M; ++I)
 		{
 			int Pivot = I;
-			Type MaxVal = abs(Data[I][I]);
+			Type MaxVal = abs(Copy.Data[I][I]);
 			for (int J = I + 1; J < M; ++J)
 			{
-				if (abs(Data[J][I]) > MaxVal)
+				if (abs(Copy.Data[J][I]) > MaxVal)
 				{
-					MaxVal = abs(Data[J][I]);
+					MaxVal = abs(Copy.Data[J][I]);
 					Pivot = J;
 				}
 			}
@@ -143,14 +145,14 @@ struct MatrixType
 
 			if (Pivot != I)
 			{
-				std::swap(Data[I], Data[Pivot]);
+				std::swap(Copy.Data[I], Copy.Data[Pivot]);
 				std::swap(Inverse.Data[I], Inverse.Data[Pivot]);
 			}
 
-			Type Scale = 1 / Data[I][I];
+			Type Scale = 1 / Copy.Data[I][I];
 			for (int J = 0; J < M; ++J)
 			{
-				Data[I][J] *= Scale;
+				Copy.Data[I][J] *= Scale;
 				Inverse.Data[I][J] *= Scale;
 			}
 
@@ -158,10 +160,10 @@ struct MatrixType
 			{
 				if (J != I)
 				{
-					Type Factor = Data[J][I];
+					Type Factor = Copy.Data[J][I];
 					for (int K = I; K < M; ++K)
 					{
-						Data[J][K] -= Factor * Data[I][K];
+						Copy.Data[J][K] -= Factor * Copy.Data[I][K];
 						Inverse.Data[J][K] -= Factor * Inverse.Data[I][K];
 					}
 				}
@@ -549,7 +551,7 @@ struct MatrixType<Type, 4, 4>
 		Inverse.M33 = M00 * M11 * M22 - M00 * M12 * M21 - M10 * M01 * M22 + M10 * M02 * M21 + M20 * M01 * M12 - M20 * M02 * M11;
 
 		const double Det = double(M00) * Inverse.M00 + double(M01) * Inverse.M10 + double(M02) * Inverse.M20 + double(M03) * Inverse.M30;
-		if (abs(Det) < std::numeric_limits<double>::epsilon())
+		if (fabs(Det) < std::numeric_limits<double>::epsilon())
 		{
 			return MatrixType<Type, 4, 4>::Identity;
 		}
@@ -674,8 +676,23 @@ inline auto& operator-=(MatrixType<Type, M, N>& This, OtherType Scalar)
 template<typename Type, typename OtherType, int M, int N, int O>
 inline auto operator*(const MatrixType<Type, M, N>& First, const MatrixType<OtherType, O, M>& Other)
 {
-	MatrixType<Type, M, N> RetValue(First);
-	return RetValue *= Other;
+	MatrixType<Type, O, N> RetValue;
+
+	Type Sums[M];
+	for (int R = 0; R < N; ++R)
+	{
+		memset(Sums, 0, sizeof(Sums));
+		for (int C2 = 0; C2 < O; ++C2)
+		{
+			for (int C = 0; C < M; ++C)
+			{
+				Sums[C2] += static_cast<Type>(First.Data[R][C]) * static_cast<Type>(Other.Data[C][C2]);
+			}
+		}
+		memcpy(RetValue.Data[R], Sums, sizeof(Sums));
+	}
+
+	return RetValue;
 }
 
 template<typename Type, typename OtherType, int M, int N>
@@ -723,7 +740,7 @@ inline auto operator-(const MatrixType<Type, M, N>& First, OtherType Scalar)
 template<typename Type, int M, int N>
 inline bool operator==(const MatrixType<Type, M, N>& First, const MatrixType<Type, M, N>& Other)
 {
-	Type Epsilon = std::numeric_limits<Type>::epsilon();
+	constexpr Type Epsilon = std::numeric_limits<Type>::epsilon();
 	for (int R = 0; R < N; ++R)
 	{
 		for (int C = 0; C < M; ++C)

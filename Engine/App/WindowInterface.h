@@ -12,10 +12,10 @@ class WindowInterface
 {
 public:
 	virtual ~WindowInterface() { HasInstance = false; }
-	WindowInterface(const WindowInterface& other) = delete;
-	WindowInterface(WindowInterface&& other) = delete;
-	WindowInterface& operator=(const WindowInterface& other) = delete;
-	WindowInterface& operator=(WindowInterface&& other) = delete;
+	WindowInterface(const WindowInterface& inOther) = delete;
+	WindowInterface(WindowInterface&& inOther) = delete;
+	WindowInterface& operator=(const WindowInterface& inOther) = delete;
+	WindowInterface& operator=(WindowInterface&& inOther) = delete;
 
 	virtual void* GetHandle() const = 0;
 	virtual const std::wstring& GetName() const = 0;

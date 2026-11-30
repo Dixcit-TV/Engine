@@ -70,8 +70,8 @@ namespace MatrixHelpers
 	template<typename Type, int M, typename = std::enable_if_t<M == 3 || M == 4>>
 	inline void Rotate(MatrixType<Type, M, M>& inOutMat, const Quaternion<Type>& inQuat)
 	{
-		const VectorType Img(inQuat.Img);
-		const VectorType Img2x(Img + Img);
+		const VectorType<Type, 3> Img(inQuat.Img);
+		const VectorType<Type, 3> Img2x(Img + Img);
 		const VectorType<Type, 3> Mat0(inOutMat.M00, inOutMat.M01, inOutMat.M02);
 		const VectorType<Type, 3> Mat1(inOutMat.M10, inOutMat.M11, inOutMat.M12);
 		const VectorType<Type, 3> Mat2(inOutMat.M20, inOutMat.M21, inOutMat.M22);

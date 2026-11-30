@@ -12,10 +12,10 @@ class Renderer
 {
 public:
 	~Renderer() { HasInstance = false; }
-	Renderer(const Renderer& other) = delete;
-	Renderer(Renderer&& other) = delete;
-	Renderer& operator=(const Renderer& other) = delete;
-	Renderer& operator=(Renderer&& other) = delete;
+	Renderer(const Renderer& inOther) = delete;
+	Renderer(Renderer&& inOther) = delete;
+	Renderer& operator=(const Renderer& inOther) = delete;
+	Renderer& operator=(Renderer&& inOther) = delete;
 
 	void Init(RHIType inType, const Viewport& inViewport, const std::unique_ptr<WindowInterface>& inWindow);
 	void Shutdown();
