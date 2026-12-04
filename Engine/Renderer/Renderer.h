@@ -2,6 +2,7 @@
 #include <memory>
 #include <cassert>
 #include "RenderScene.h"
+#include "PipelineCache.h"
 #include "../RHI/RHIInterface.h"
 
 class WindowInterface;
@@ -21,6 +22,8 @@ public:
 	void Shutdown();
 	void RenderFrame();
 
+	PipelineCache& GetPipelineCache() { return Pipelines; }
+
 	static Renderer* Create() 
 	{  
 		assert(!HasInstance && "Renderer already created. Application cannot have more than one.");
@@ -28,11 +31,12 @@ public:
 	}
 
 protected:
-	explicit Renderer() : Scene(), RHI(nullptr) { HasInstance = true; }
+	explicit Renderer() : Scene(), RHI(nullptr), Pipelines() { HasInstance = true; }
 
 private:
 	RenderScene Scene;
 	std::unique_ptr<RHIInterface> RHI;
+	PipelineCache Pipelines;
 
 	inline static bool HasInstance = false;
 };

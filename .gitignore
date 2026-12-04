@@ -37,3 +37,4 @@
 /x64
 App/App.vcxproj.user
 Engine/Engine.vcxproj.user
+/App/App/x64

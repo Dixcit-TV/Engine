@@ -1,5 +1,5 @@
 #pragma once
-#include <set>
+#include <unordered_set>
 #include <cassert>
 #include "../Misc/Singleton.h"
 #include "../Misc/Hash.h"
@@ -35,5 +35,5 @@ protected:
 	explicit ShaderCache() = default;
 
 private:
-	std::set<ShaderInterface*, Hash::CmpPtr<ShaderInterface>> Shaders;
+	std::unordered_set<ShaderInterface*, Hash::HasherFromPtr<ShaderInterface>> Shaders;
 };

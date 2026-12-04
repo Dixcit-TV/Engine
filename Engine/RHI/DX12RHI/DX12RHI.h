@@ -52,6 +52,9 @@ public:
 	virtual void SetVertexBuffer(RenderResourceWithSRV* inVertexBuffer, uint32_t inSlot = 0) override;
 	virtual void SetIndexBuffer(RenderResourceWithSRV* inIndexBuffer) override;
 	virtual void SetGraphicsRootConstantBufferView(RenderResource* inBuffer, uint32_t inRootIndex = 0, uint64_t inByteOffset = 0) override;
+	virtual void SetGraphicsRootShaderResourceView(RenderResource* inBuffer, uint32_t inRootIndex = 0, uint64_t inByteOffset = 0) override;
+	virtual void SetGraphicsRootUnorderedAccessView(RenderResource* inBuffer, uint32_t inRootIndex = 0, uint64_t inByteOffset = 0) override;
+	virtual void SetGraphicsRoot32BitConstants(uint32_t inRootIndex, uint32_t inNum32BitValues, const void* inSrcData, uint32_t inDestOffsetIn32BitValues = 0) override;
 	virtual void DrawIndexedInstanced(uint32_t inIndexCount, uint32_t inInstanceCount = 1, uint32_t inStartIndex = 0, int32_t inBaseVertex = 0, uint32_t inStartInstance = 0) override;
 
 private:

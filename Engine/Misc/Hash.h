@@ -27,21 +27,27 @@ namespace Hash
     }
 
     template<typename T>
-    struct CmpPtr
+    struct HasherFromPtr
     {
-        bool operator()(const T* inFirst, const T* inOther) const
+        uint64_t operator()(const T* inObject) const
         {
-            return inFirst->GetHash() < inOther->GetHash();
+            return inObject->GetHash();
         }
     };
 
     template<typename T>
-    struct Cmp
+    struct Hasher
     {
-        bool operator()(const T& inFirst, const T& inOther) const
+        uint64_t operator()(const T& inObject) const
         {
-            return inFirst.GetHash() < inOther.GetHash();
+            return inObject.GetHash();
         }
     };
+
+    template<typename T, typename = std::enable_if_t<std::is_trivially_copyable_v<T>>>
+    inline void Combine(uint64_t& inHash, const T& inValue)
+    {
+        inHash = xxh64(&inValue, sizeof(T), inHash);
+    }
 }
 

@@ -118,7 +118,7 @@ enum class ResourceType : uint8_t
 	RT_Texture3D = 4
 };
 
-enum class ResourceFlag : uint16_t
+enum class ResourceFlag : uint8_t
 {
 	RFLG_None = 0,
 	RFLG_RenderTarget = 1 << 0,
@@ -227,6 +227,16 @@ public:
 	virtual ~RHIResourceView() = default;
 protected:
 	RHIResourceView() = default;
+};
+
+enum EShaderType : uint8_t
+{
+	VertexShader
+	, PixelShader
+	, HullShader
+	, DomainShader
+	, GeometryShader
+	, ComputeShader
 };
 
 class RHIShader

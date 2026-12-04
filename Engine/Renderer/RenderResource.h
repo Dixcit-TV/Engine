@@ -43,16 +43,6 @@ private:
 };
 
 
-enum EShaderType : uint8_t
-{
-	VertexShader
-	, PixelShader
-	, HullShader
-	, DomainShader
-	, GeometryShader
-	, ComputeShader
-};
-
 class ShaderInterface
 {
 public:
@@ -101,7 +91,13 @@ public:
 	const std::wstring& GetShaderFilePath() const override { return FilePath; }
 	const std::string& GetShaderEntry() const override { return Entry; }
 	EShaderType GetShaderType() const override { return Type; }
-	uint64_t GetHash() const override { return Hash; }
+	uint64_t GetHash() const override 
+	{ 
+		uint64_t Hash = 0;
+		Hash = Hash::xxh64(FilePath.c_str(), FilePath.length() * sizeof(WCHAR), Hash);
+		Hash = Hash::xxh64(Entry.c_str(), Entry.length(), Hash);
+		return Hash;
+	}
 
 	static T& Get()
 	{
@@ -114,21 +110,8 @@ protected:
 		, FilePath(inFilePath.Value)
 		, ShaderName(typeid(T).name())
 		, Entry(inEntry.Value)
-		, Hash(0)
 		, Type(inType)
 	{
-		const size_t PathByteSize = FilePath.length() * sizeof(WCHAR);
-		const size_t EntryByteSize = Entry.length();
-		const size_t TotalLength = PathByteSize + EntryByteSize;
-		char* TotalString = new char[TotalLength];
-
-		memcpy(TotalString, reinterpret_cast<const char*>(FilePath.c_str()), PathByteSize);
-		memcpy(TotalString + PathByteSize, Entry.c_str(), EntryByteSize);
-
-		Hash = Hash::xxh64(TotalString, TotalLength, 0);
-
-		delete[] TotalString;
-
 		RegisterShader(this);
 	}
 
@@ -136,7 +119,6 @@ private:
 	std::wstring FilePath;
 	std::string ShaderName;
 	std::string Entry;
-	uint64_t Hash;
 	const EShaderType Type;
 
 	std::shared_ptr<RHIShader> ShaderRHI;

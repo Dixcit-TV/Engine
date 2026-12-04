@@ -30,9 +30,11 @@
     <ClInclude Include="Gameplay\RenderStates.h" />
     <ClInclude Include="Renderer\ShaderCache.h" />
     <ClInclude Include="Misc\Singleton.h" />
+    <ClInclude Include="Renderer\PipelineCache.h" />
     <ClInclude Include="Renderer\RenderCommandScheduler.h" />
     <ClInclude Include="Renderer\RenderResource.h" />
     <ClInclude Include="Renderer\RenderScene.h" />
+    <ClInclude Include="RHI\DX12RHI\DX12Helpers.h" />
     <ClInclude Include="RHI\DX12RHI\DX12PipelineState.h" />
     <ClInclude Include="RHI\DX12RHI\DX12Resource.h" />
     <ClInclude Include="RHI\DX12RHI\DX12RHI.h" />

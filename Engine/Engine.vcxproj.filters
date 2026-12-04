@@ -111,10 +111,16 @@
     <ClInclude Include="Gameplay\RenderStates.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="Renderer\PipelineCache.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="Renderer\RenderCommandScheduler.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="RHI\RHIPipelineState.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="RHI\DX12RHI\DX12Helpers.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="RHI\DX12RHI\DX12PipelineState.h">

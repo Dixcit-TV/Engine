@@ -52,6 +52,9 @@ public:
 	virtual void SetVertexBuffer(RenderResourceWithSRV* inVertexBuffer, uint32_t inSlot = 0) = 0;
 	virtual void SetIndexBuffer(RenderResourceWithSRV* inIndexBuffer) = 0;
 	virtual void SetGraphicsRootConstantBufferView(RenderResource* inBuffer, uint32_t inRootIndex = 0, uint64_t inByteOffset = 0) = 0;
+	virtual void SetGraphicsRootShaderResourceView(RenderResource* inBuffer, uint32_t inRootIndex = 0, uint64_t inByteOffset = 0) = 0;
+	virtual void SetGraphicsRootUnorderedAccessView(RenderResource* inBuffer, uint32_t inRootIndex = 0, uint64_t inByteOffset = 0) = 0;
+	virtual void SetGraphicsRoot32BitConstants(uint32_t inRootIndex, uint32_t inNum32BitValues, const void* inSrcData, uint32_t inDestOffsetIn32BitValues = 0) = 0;
 	virtual void DrawIndexedInstanced(uint32_t inIndexCount, uint32_t inInstanceCount = 1, uint32_t inStartIndex = 0, int32_t inBaseVertex = 0, uint32_t inStartInstance = 0) = 0;
 
 	static std::unique_ptr<RHIInterface> Create(RHIType inType, const Viewport& inViewport, const std::unique_ptr<WindowInterface>& inWindow);

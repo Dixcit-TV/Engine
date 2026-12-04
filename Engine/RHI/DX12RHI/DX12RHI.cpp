@@ -5,6 +5,7 @@
 #include "../../App/Viewport.h"
 #include "../../App/WindowInterface.h"
 #include "DX12Resource.h"
+#include "DX12Helpers.h"
 #include "../RHIResource.h"
 #include "../../Renderer/RenderResource.h"
 #include "DX12Shader.h"
@@ -369,17 +370,119 @@ void DX12RHI::InternalUploadToResource(RenderResource* inDestResource, RenderRes
 
 RHIRootSignature* DX12RHI::CreateRootSignature(const RHIRootSignatureDesc& inDesc) const 
 {
-    return nullptr;
+    DX12RootSignature* NewRootSignature = new DX12RootSignature(inDesc);
+
+    std::vector<CD3DX12_ROOT_PARAMETER1> RootParams(inDesc.Parameters.size());
+    std::vector<std::vector<CD3DX12_DESCRIPTOR_RANGE1>> DescriptorRangesPerParam(inDesc.Parameters.size());
+
+    for (size_t ParamIdx = 0; ParamIdx < inDesc.Parameters.size(); ++ParamIdx)
+    {
+        const RootParameterDesc& Param = inDesc.Parameters[ParamIdx];
+        const D3D12_SHADER_VISIBILITY Visibility = DX12Helpers::ConvertShaderVisibility(Param.Visibility);
+
+        switch (Param.Type)
+        {
+            case RootParamType::RPT_CBV:
+                RootParams[ParamIdx].InitAsConstantBufferView(Param.ShaderRegister, Param.RegisterSpace, D3D12_ROOT_DESCRIPTOR_FLAG_NONE, Visibility);
+                break;
+            case RootParamType::RPT_SRV:
+                RootParams[ParamIdx].InitAsShaderResourceView(Param.ShaderRegister, Param.RegisterSpace, D3D12_ROOT_DESCRIPTOR_FLAG_NONE, Visibility);
+                break;
+            case RootParamType::RPT_UAV:
+                RootParams[ParamIdx].InitAsUnorderedAccessView(Param.ShaderRegister, Param.RegisterSpace, D3D12_ROOT_DESCRIPTOR_FLAG_NONE, Visibility);
+                break;
+            case RootParamType::RPT_Constants:
+                RootParams[ParamIdx].InitAsConstants(Param.Num32BitValues, Param.ShaderRegister, Param.RegisterSpace, Visibility);
+                break;
+            case RootParamType::RPT_DescriptorTable:
+            {
+                std::vector<CD3DX12_DESCRIPTOR_RANGE1>& Ranges = DescriptorRangesPerParam[ParamIdx];
+                Ranges.reserve(Param.Ranges.size());
+                for (const DescriptorRangeDesc& Range : Param.Ranges)
+                {
+                    Ranges.emplace_back(
+                        DX12Helpers::ConvertDescriptorRangeType(Range.Type),
+                        Range.NumDescriptors,
+                        Range.BaseShaderRegister,
+                        Range.RegisterSpace,
+                        DX12Helpers::ConvertDescriptorRangeFlags(Range.Flags),
+                        Range.OffsetInDescriptorsFromTableStart);
+                }
+                RootParams[ParamIdx].InitAsDescriptorTable(static_cast<UINT>(Ranges.size()), Ranges.data(), Visibility);
+                break;
+            }
+            default:
+                assert(false && "Unsupported RootParamType.");
+                break;
+        }
+    }
+
+    std::vector<CD3DX12_STATIC_SAMPLER_DESC> StaticSamplers;
+    StaticSamplers.reserve(inDesc.StaticSamplers.size());
+    for (const StaticSamplerDesc& Sampler : inDesc.StaticSamplers)
+    {
+        StaticSamplers.push_back(DX12Helpers::ConvertStaticSampler(Sampler));
+    }
+
+    D3D12_FEATURE_DATA_ROOT_SIGNATURE FeatureData{};
+    FeatureData.HighestVersion = D3D_ROOT_SIGNATURE_VERSION_1_1;
+    if (FAILED(D3dDevice->CheckFeatureSupport(D3D12_FEATURE_ROOT_SIGNATURE, &FeatureData, sizeof(FeatureData))))
+    {
+        FeatureData.HighestVersion = D3D_ROOT_SIGNATURE_VERSION_1_0;
+    }
+
+    CD3DX12_VERSIONED_ROOT_SIGNATURE_DESC RootSigDesc;
+    RootSigDesc.Init_1_1(
+        static_cast<UINT>(RootParams.size()),
+        RootParams.empty() ? nullptr : RootParams.data(),
+        static_cast<UINT>(StaticSamplers.size()),
+        StaticSamplers.empty() ? nullptr : StaticSamplers.data(),
+        DX12Helpers::ConvertRootSignatureFlags(inDesc.Flags));
+
+    Microsoft::WRL::ComPtr<ID3DBlob> serializedSigBlob;
+    Microsoft::WRL::ComPtr<ID3DBlob> errorSigBlob;
+    HRESULT hr = D3DX12SerializeVersionedRootSignature(&RootSigDesc, FeatureData.HighestVersion, serializedSigBlob.GetAddressOf(), errorSigBlob.GetAddressOf());
+
+    if (errorSigBlob)
+    {
+        OutputDebugStringA((char*)errorSigBlob->GetBufferPointer());
+    }
+
+    ThrowIfFailed(hr);
+    ThrowIfFailed(
+        D3dDevice->CreateRootSignature(0
+            , serializedSigBlob->GetBufferPointer()
+            , serializedSigBlob->GetBufferSize()
+            , IID_PPV_ARGS(NewRootSignature->ReleaseAndGetAddress()
+            )
+        ));
+
+    return NewRootSignature;
 }
 
 RHIPipelineState* DX12RHI::CreateGraphicsPipelineState(const RHIGraphicsPipelineStateDesc& inDesc) const 
 { 
-    DX12PipelineState* NewPSO = new DX12PipelineState();
+    DX12PipelineState* NewPSO = new DX12PipelineState(inDesc);
 
     D3D12_PIPELINE_STATE_FLAGS PSOFlags = D3D12_PIPELINE_STATE_FLAG_NONE;
 #if defined(DEBUG) || defined(_DEBUG)
     PSOFlags |= D3D12_PIPELINE_STATE_FLAG_TOOL_DEBUG;
 #endif
+
+    std::vector<D3D12_INPUT_ELEMENT_DESC> InputElements;
+    InputElements.reserve(inDesc.InputLayout.size());
+    for (const VertexAttributeDesc& Attr : inDesc.InputLayout)
+    {
+        D3D12_INPUT_ELEMENT_DESC Element{};
+        Element.SemanticName = Attr.SemanticName.c_str();
+        Element.SemanticIndex = Attr.SemanticIndex;
+        Element.Format = DX12Helpers::ConvertFormat(Attr.Format);
+        Element.InputSlot = Attr.InputSlot;
+        Element.AlignedByteOffset = Attr.AlignedByteOffset;
+        Element.InputSlotClass = DX12Helpers::ConvertInputClassification(Attr.Classification);
+        Element.InstanceDataStepRate = Attr.InstanceDataStepRate;
+        InputElements.push_back(Element);
+    }
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC PSODesc;
     ZeroMemory(&PSODesc, sizeof(PSODesc));
@@ -399,7 +502,7 @@ RHIPipelineState* DX12RHI::CreateGraphicsPipelineState(const RHIGraphicsPipeline
     PSODesc.SampleMask = inDesc.SampleMask;
     PSODesc.RasterizerState = DX12Helpers::ConvertRasterizerState(inDesc.Rasterizer);
     PSODesc.DepthStencilState = DX12Helpers::ConvertDepthStencilState(inDesc.DepthStencil);
-    PSODesc.InputLayout = { reinterpret_cast<const D3D12_INPUT_ELEMENT_DESC*>(inDesc.InputLayout.data()), (unsigned int)inDesc.InputLayout.size() };
+    PSODesc.InputLayout = { InputElements.data(), static_cast<UINT>(InputElements.size()) };
     //PSODesc.IBStripCutValue;
     PSODesc.PrimitiveTopologyType = DX12Helpers::ConvertPrimitiveTopologyType(inDesc.TopologyType);
     PSODesc.NumRenderTargets = inDesc.NumRenderTargets;
@@ -418,7 +521,7 @@ RHIPipelineState* DX12RHI::CreateGraphicsPipelineState(const RHIGraphicsPipeline
 
     ThrowIfFailed(D3dDevice->CreateGraphicsPipelineState(&PSODesc, IID_PPV_ARGS(NewPSO->ReleaseAndGetAddress())));
 
-    return nullptr; 
+    return NewPSO; 
 }
 
 
@@ -458,15 +561,29 @@ void DX12RHI::SetIndexBuffer(RenderResourceWithSRV* inIndexBuffer)
 
 void DX12RHI::SetGraphicsRootConstantBufferView(RenderResource* inBuffer, uint32_t inRootIndex, uint64_t inByteOffset)
 {
-    inRootIndex;
-    inBuffer;
-    inByteOffset;
-    //ID3D12DescriptorHeap* cbvDescHeaps[]{ ConstantBufferHeap.Get() };
-    //D3dCmdList->SetDescriptorHeaps(_countof(cbvDescHeaps), cbvDescHeaps);
-    //
-    //CD3DX12_GPU_DESCRIPTOR_HANDLE cbvHandle(ConstantBufferHeap->GetGPUDescriptorHandleForHeapStart());
-    //cbvHandle.Offset(0, CbvSrvDescriptorSize);
-    //D3dCmdList->SetGraphicsRootDescriptorTable(0, cbvHandle);
+    assert(inBuffer && inBuffer->IsValid() && "Invalid ConstantBuffer resource.");
+    std::shared_ptr<DX12Resource> Buffer = inBuffer->GetResource<DX12Resource>();
+    D3dCmdList->SetGraphicsRootConstantBufferView(inRootIndex, Buffer->GetGPUVirtualAddress() + inByteOffset);
+}
+
+void DX12RHI::SetGraphicsRootShaderResourceView(RenderResource* inBuffer, uint32_t inRootIndex, uint64_t inByteOffset)
+{
+    assert(inBuffer && inBuffer->IsValid() && "Invalid ShaderResourceView buffer.");
+    std::shared_ptr<DX12Resource> Buffer = inBuffer->GetResource<DX12Resource>();
+    D3dCmdList->SetGraphicsRootShaderResourceView(inRootIndex, Buffer->GetGPUVirtualAddress() + inByteOffset);
+}
+
+void DX12RHI::SetGraphicsRootUnorderedAccessView(RenderResource* inBuffer, uint32_t inRootIndex, uint64_t inByteOffset)
+{
+    assert(inBuffer && inBuffer->IsValid() && "Invalid UnorderedAccessView buffer.");
+    std::shared_ptr<DX12Resource> Buffer = inBuffer->GetResource<DX12Resource>();
+    D3dCmdList->SetGraphicsRootUnorderedAccessView(inRootIndex, Buffer->GetGPUVirtualAddress() + inByteOffset);
+}
+
+void DX12RHI::SetGraphicsRoot32BitConstants(uint32_t inRootIndex, uint32_t inNum32BitValues, const void* inSrcData, uint32_t inDestOffsetIn32BitValues)
+{
+    assert(inSrcData && "Invalid 32-bit root constants data.");
+    D3dCmdList->SetGraphicsRoot32BitConstants(inRootIndex, inNum32BitValues, inSrcData, inDestOffsetIn32BitValues);
 }
 
 void DX12RHI::DrawIndexedInstanced(uint32_t inIndexCount, uint32_t inInstanceCount, uint32_t inStartIndex, int32_t inBaseVertex, uint32_t inStartInstance) 

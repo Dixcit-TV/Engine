@@ -16,6 +16,7 @@ void Renderer::Shutdown()
 {
     RenderCommandScheduler::Submit(RHI.get(), Scene);
     RHI->FlushCommandQueue();
+    Pipelines.Clear();
 }
 
 void Renderer::RenderFrame()
