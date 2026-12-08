@@ -16,6 +16,18 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12Resource> Resource;
 };
 
+class DX12IndexBuffer : public DX12Resource
+{
+public:
+	D3D12_INDEX_BUFFER_VIEW View;
+};
+
+class DX12VertexBuffer : public DX12Resource
+{
+public:
+	D3D12_VERTEX_BUFFER_VIEW View;
+};
+
 class DX12VertexResourceView : public RHIResourceView
 {
 public:
@@ -26,4 +38,11 @@ class DX12IndexResourceView : public RHIResourceView
 {
 public:
 	D3D12_INDEX_BUFFER_VIEW View;
+};
+
+class DX12ConstantBufferResourceView : public RHIResourceView
+{
+public:
+	D3D12_CPU_DESCRIPTOR_HANDLE CPUHandle;
+	D3D12_GPU_DESCRIPTOR_HANDLE GPUHandle;
 };

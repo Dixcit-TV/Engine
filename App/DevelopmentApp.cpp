@@ -50,9 +50,9 @@ void DevelopmentApp::Initialize()
 
     Actor* CameraActor = ActorManager::Get().CreateActor();
 
-    Vector3 CameraPos = Vector3(0.f, 10.f, -40.f);
+    Vector3 CameraPos = Vector3(0.f, 0.f, -40.f);
     Vector3 CameraDir = VectorHelpers::Direction(CameraPos, Vector3::Zero);
-    CameraActor->AddComponent<CameraComponent>(CameraPos, CameraDir, 70.f, float(Settings.Viewport.Width) / Settings.Viewport.Height, 0.001f, 100000.f);
+    CameraActor->AddComponent<CameraComponent>(CameraPos, CameraDir, 70.f, float(Settings.Viewport.Width) / Settings.Viewport.Height, 0.001f, 10000.f);
 
     Actor* CubeActor = ActorManager::Get().CreateActor();
     CubeActor->AddComponent<StaticMeshComponent>(Meshes["Cube"]);

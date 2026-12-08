@@ -43,8 +43,8 @@ namespace QuaternionHelpers
 		const Type HalfYaw = inYaw * 0.5f;
 		const Type HalfRoll = inRoll * 0.5f;
 
-		const double CY = cos(HalfYaw), SY = sin(HalfYaw);
 		const double CP = cos(HalfPitch), SP = sin(HalfPitch);
+		const double CY = cos(HalfYaw), SY = sin(HalfYaw);
 		const double CR = cos(HalfRoll), SR = sin(HalfRoll);
 
 		Quaternion<Type> Res;
@@ -131,11 +131,11 @@ namespace MatrixHelpers
 	inline static MatrixType<Type, 4, 4> MakeProjectionMatrix(Type inFOVdeg, Type inAspectRatio, Type inNearPlane, Type inFarPlane)
 	{
 		const float FOV = MathHelpers::DegreesToRadians(inFOVdeg);
-		const float TanFOVRad = tanf(FOV / 2.f);
+		const float F = 1.0f / tanf(FOV / 2.f);
 		const float Depth = inFarPlane - inNearPlane;
 		return MatrixType<Type, 4, 4>(VectorType<Type, 4>(
-			1.f / (inAspectRatio * TanFOVRad), 0.f, 0.f, 0.f)
-			, VectorType<Type, 4>(0.f, 1.f / TanFOVRad, 0.f, 0.f)
+			F / inAspectRatio, 0.f, 0.f, 0.f)
+			, VectorType<Type, 4>(0.f, F, 0.f, 0.f)
 			, VectorType<Type, 4>(0.f, 0.f, inFarPlane / Depth, 1.f)
 			, VectorType<Type, 4>(0.f, 0.f, -inFarPlane * inNearPlane / Depth, 0.f));
 	}
@@ -218,9 +218,9 @@ namespace VectorHelpers
 	inline auto GetEulerRadiansFrom(const VectorType<Type, 3>& inDirection)
 	{
 		VectorType<Type, 3> EulerAngles;
-		EulerAngles.Y = static_cast<Type>(-atan2(inDirection.X, inDirection.Z));
+		EulerAngles.X = static_cast<Type>(asin(-inDirection.Y));
+		EulerAngles.Y = static_cast<Type>(atan2(inDirection.X, inDirection.Z));
 		EulerAngles.Z = 0;
-		EulerAngles.X = static_cast<Type>(asin(inDirection.Y));
 
 		return EulerAngles;
 	}

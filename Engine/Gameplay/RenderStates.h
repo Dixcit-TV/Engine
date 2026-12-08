@@ -6,11 +6,13 @@ class RenderResource;
 struct MeshRenderResource;
 class StaticMeshComponent;
 class CameraComponent;
+class RHIInterface;
 
 class CameraRenderStates
 {
 public:
 	CameraRenderStates(const CameraComponent* inComponent);
+	~CameraRenderStates() = default;
 
 	const Matrix44& GetViewMatrix() const { return View; }
 	const Matrix44& GetProjectionMatrix() const { return Projection; }
@@ -26,6 +28,10 @@ class StaticMeshRenderStates
 {
 public:
 	StaticMeshRenderStates(const StaticMeshComponent* inComponent);
+	~StaticMeshRenderStates() = default;
+
+	Matrix44 GetWorldMatrix() const { return World; }
+	MeshRenderResource* GetRenderData() const { return MeshRenderData; }
 
 private:
 	Matrix44 World;

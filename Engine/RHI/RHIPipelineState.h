@@ -325,6 +325,11 @@ struct StaticSamplerDesc
 		return StaticSamplerDesc{ inRegister, inSpace, inVisibility, SamplerFilter::SF_MinMagMipPoint, SamplerAddressMode::SAM_Clamp, SamplerAddressMode::SAM_Clamp, SamplerAddressMode::SAM_Clamp };
 	}
 
+	static inline StaticSamplerDesc PointWrap(uint32_t inRegister, uint32_t inSpace = 0, ShaderVisibility inVisibility = ShaderVisibility::SV_Pixel)
+	{
+		return StaticSamplerDesc{ inRegister, inSpace, inVisibility, SamplerFilter::SF_MinMagMipPoint, SamplerAddressMode::SAM_Wrap, SamplerAddressMode::SAM_Wrap, SamplerAddressMode::SAM_Wrap };
+	}
+
 	static inline StaticSamplerDesc AnisotropicWrap(uint32_t inRegister, uint32_t inMaxAnisotropy = 16, uint32_t inSpace = 0, ShaderVisibility inVisibility = ShaderVisibility::SV_Pixel)
 	{
 		StaticSamplerDesc Desc{ inRegister, inSpace, inVisibility, SamplerFilter::SF_Anisotropic, SamplerAddressMode::SAM_Wrap, SamplerAddressMode::SAM_Wrap, SamplerAddressMode::SAM_Wrap };

@@ -179,6 +179,7 @@ struct RHIResourceDesc
 	uint32_t Alignment = 0;
 	uint32_t Width = 1;
 	uint32_t Height = 1;
+	uint32_t Stride = 1;
 	ResourceState States = ResourceState::RS_Common;
 	uint16_t Slice = 1;
 	ResourceFlag Flags = ResourceFlag::RFLG_None;
@@ -189,27 +190,28 @@ struct RHIResourceDesc
 
 	static inline RHIResourceDesc Buffer(uint32_t inWidth, ResourceFlag inFlags = ResourceFlag::RFLG_None, ResourceState inInitialState = ResourceState::RS_Common)
 	{
-		return RHIResourceDesc{ { 1,0 }, 0, inWidth, 1, inInitialState, 1, inFlags, 1, ResourceType::RT_Buffer, ResourceFormat::RF_Unknown, TextureLayout::TL_Row_Major };
+		return RHIResourceDesc{ { 1,0 }, 0, inWidth, 1, 1, inInitialState, 1, inFlags, 1, ResourceType::RT_Buffer, ResourceFormat::RF_Unknown, TextureLayout::TL_Row_Major };
 	}
 
 	static inline RHIResourceDesc Buffer(uint32_t inCount, uint32_t inStride, ResourceFlag inFlags = ResourceFlag::RFLG_None, ResourceState inInitialState = ResourceState::RS_Common, uint32_t inAlignment = 0)
 	{
-		return RHIResourceDesc{ { 1,0 }, 0, inCount * MathHelpers::RoundUpTo(inStride, inAlignment), 1, inInitialState, 1, inFlags, 1, ResourceType::RT_Buffer, ResourceFormat::RF_Unknown, TextureLayout::TL_Row_Major };
+		uint32_t Stride = MathHelpers::RoundUpTo(inStride, inAlignment);
+		return RHIResourceDesc{ { 1,0 }, 0, inCount * Stride, 1, Stride, inInitialState, 1, inFlags, 1, ResourceType::RT_Buffer, ResourceFormat::RF_Unknown, TextureLayout::TL_Row_Major };
 	}
 
 	static inline RHIResourceDesc Texture1D(uint32_t inWidth, ResourceFormat inFormat, uint16_t inSlice = 1, uint8_t inMipLevels = 1, ResourceFlag inFlags = ResourceFlag::RFLG_None, ResourceState inInitialState = ResourceState::RS_Common)
 	{
-		return RHIResourceDesc{ { 1,0 }, 0, inWidth, 1, inInitialState, inSlice, inFlags, inMipLevels, ResourceType::RT_Texture1D, inFormat };
+		return RHIResourceDesc{ { 1,0 }, 0, inWidth, 1, 1, inInitialState, inSlice, inFlags, inMipLevels, ResourceType::RT_Texture1D, inFormat };
 	}
 
 	static inline RHIResourceDesc Texture2D(uint32_t inWidth, uint32_t inHeight, ResourceFormat inFormat, uint16_t inSlice = 1, uint8_t inMipLevels = 1, ResourceFlag inFlags = ResourceFlag::RFLG_None, ResourceState inInitialState = ResourceState::RS_Common, const SampleInfo& inSampleInfo = { 1,0 })
 	{
-		return RHIResourceDesc{ inSampleInfo, 0, inWidth, inHeight, inInitialState, inSlice, inFlags, inMipLevels, ResourceType::RT_Texture2D, inFormat };
+		return RHIResourceDesc{ inSampleInfo, 0, inWidth, inHeight, 1, inInitialState, inSlice, inFlags, inMipLevels, ResourceType::RT_Texture2D, inFormat };
 	}
 
 	static inline RHIResourceDesc Texture3D(uint32_t inWidth, uint32_t inHeight, uint16_t inDepth, ResourceFormat inFormat, uint8_t inMipLevels = 1, ResourceFlag inFlags = ResourceFlag::RFLG_None, ResourceState inInitialState = ResourceState::RS_Common)
 	{
-		return RHIResourceDesc{ { 1,0 }, 0, inWidth, inHeight, inInitialState, inDepth, inFlags, inMipLevels, ResourceType::RT_Texture3D, inFormat };
+		return RHIResourceDesc{ { 1,0 }, 0, inWidth, inHeight, 1, inInitialState, inDepth, inFlags, inMipLevels, ResourceType::RT_Texture3D, inFormat };
 	}
 };
 

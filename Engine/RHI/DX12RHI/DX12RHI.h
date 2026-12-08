@@ -13,6 +13,64 @@ class DX12Resource;
 
 using namespace Microsoft::WRL;
 
+struct DescriptorHeap
+{
+	ComPtr<ID3D12DescriptorHeap> Heap;
+	D3D12_CPU_DESCRIPTOR_HANDLE CpuStart{};
+	D3D12_GPU_DESCRIPTOR_HANDLE GpuStart{};
+	UINT IncrementSize = 0;
+	UINT Capacity = 0;
+	UINT CurrentIndex = 0;
+	bool bShaderVisible = false;
+
+	bool Initialize(ID3D12Device* inDevice,
+		D3D12_DESCRIPTOR_HEAP_TYPE inType,
+		UINT inNumDescriptors,
+		bool inbVisible) 
+	{
+		if (!inDevice || inNumDescriptors == 0) {
+			return false;
+		}
+
+		// RTV and DSV heaps cannot be shader-visible.
+		if (inbVisible && (inType == D3D12_DESCRIPTOR_HEAP_TYPE_RTV ||
+			inType == D3D12_DESCRIPTOR_HEAP_TYPE_DSV)) {
+			return false;
+		}
+
+		D3D12_DESCRIPTOR_HEAP_DESC Desc{};
+		Desc.Type = inType;
+		Desc.NumDescriptors = inNumDescriptors;
+		Desc.Flags = inbVisible ? D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE
+			: D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+		Desc.NodeMask = 0;
+
+		if (FAILED(inDevice->CreateDescriptorHeap(&Desc, IID_PPV_ARGS(&Heap)))) {
+			return false;
+		}
+
+		Capacity = inNumDescriptors;
+		bShaderVisible = inbVisible;
+		IncrementSize = inDevice->GetDescriptorHandleIncrementSize(inType);
+		CpuStart = Heap->GetCPUDescriptorHandleForHeapStart();
+
+		if (bShaderVisible) {
+			GpuStart = Heap->GetGPUDescriptorHandleForHeapStart();
+		}
+		return true;
+	}
+
+	void Allocate(D3D12_CPU_DESCRIPTOR_HANDLE& OutCPUHandle, D3D12_GPU_DESCRIPTOR_HANDLE& OutGPUHandle)
+	{
+		OutCPUHandle = CpuStart;
+		OutCPUHandle.ptr += static_cast<SIZE_T>(CurrentIndex) * IncrementSize;
+		OutGPUHandle = GpuStart;
+		OutGPUHandle.ptr += static_cast<SIZE_T>(CurrentIndex) * IncrementSize;
+
+		CurrentIndex++;
+	}
+};
+
 class DX12RHI final : public RHIInterface
 {
 public:
@@ -26,7 +84,7 @@ public:
 
 	void CompileShader(ShaderInterface* inShader) const override;
 
-	RenderResource* CreateConstantBuffer(uint32_t inCount, uint32_t inStride, ResourceLifetime inLifetime = ResourceLifetime::RL_Frame) override;
+	RenderResource* CreateConstantBuffer(uint32_t inStride, ResourceLifetime inLifetime = ResourceLifetime::RL_Frame) override;
 
 	RenderResource* CreateVertexBuffer(uint32_t inCount, uint32_t inStride) override;
 	RenderResource* CreateVertexBuffer(uint32_t inCount, uint32_t inStride, void* inInitialData) override;
@@ -43,14 +101,16 @@ public:
 	RenderResource* CreateCommittedResource(const RHIResourceDesc& inResourceDesc, RenderResource* inUploadResource, void* inInitialData, ResourceLifetime inLifetime = ResourceLifetime::RL_Frame) override;
 	RenderResource* CreateCommittedResource(const RHIResourceDesc& inResourceDesc, RenderResource** outUploadResource, void* inInitialData, ResourceLifetime inLifetime = ResourceLifetime::RL_Frame) override;
 
+	void CopyToBuffer(RenderResource* InBuffer, void* inData, uint32_t inIndexOffset, uint32_t inCount, uint32_t inStride) override;
+
 	virtual RHIRootSignature* CreateRootSignature(const RHIRootSignatureDesc& inDesc) const override;
 	virtual RHIPipelineState* CreateGraphicsPipelineState(const RHIGraphicsPipelineStateDesc& inDesc) const override;
 
 	virtual void SetGraphicsRootSignature(RHIRootSignature* inRootSignature) override;
 	virtual void SetPipelineState(RHIPipelineState* inPipelineState) override;
 	virtual void SetPrimitiveTopology(PrimitiveTopology inTopology) override;
-	virtual void SetVertexBuffer(RenderResourceWithSRV* inVertexBuffer, uint32_t inSlot = 0) override;
-	virtual void SetIndexBuffer(RenderResourceWithSRV* inIndexBuffer) override;
+	virtual void SetVertexBuffer(RenderResource* inVertexBuffer, uint32_t inSlot = 0) override;
+	virtual void SetIndexBuffer(RenderResource* inIndexBuffer) override;
 	virtual void SetGraphicsRootConstantBufferView(RenderResource* inBuffer, uint32_t inRootIndex = 0, uint64_t inByteOffset = 0) override;
 	virtual void SetGraphicsRootShaderResourceView(RenderResource* inBuffer, uint32_t inRootIndex = 0, uint64_t inByteOffset = 0) override;
 	virtual void SetGraphicsRootUnorderedAccessView(RenderResource* inBuffer, uint32_t inRootIndex = 0, uint64_t inByteOffset = 0) override;
@@ -109,6 +169,8 @@ private:
 
 	ComPtr<ID3D12DescriptorHeap> RtvHeapDescriptor;
 	ComPtr<ID3D12DescriptorHeap> DsvHeapDescriptor;
+
+	DescriptorHeap ResourceDescriptorHeap;
 
 	ComPtr<ID3D12Fence> RenderFrameFence;
 	UINT64 RenderFrameFenceValue = 0;

@@ -11,6 +11,7 @@ CameraRenderStates::CameraRenderStates(const CameraComponent* inComponent)
 {
 }
 
+
 StaticMeshRenderStates::StaticMeshRenderStates(const StaticMeshComponent* inComponent)
 	: World(inComponent->GetTransform().ToMatrix())
 	, MeshRenderData(inComponent->GetMesh()->GetRenderData())

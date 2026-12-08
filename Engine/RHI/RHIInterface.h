@@ -26,7 +26,7 @@ public:
 
 	virtual void CompileShader(ShaderInterface* inShader) const = 0;
 
-	virtual RenderResource* CreateConstantBuffer(uint32_t inCount, uint32_t inStride, ResourceLifetime inLifetime = ResourceLifetime::RL_Frame) = 0;
+	virtual RenderResource* CreateConstantBuffer(uint32_t inStride, ResourceLifetime inLifetime = ResourceLifetime::RL_Frame) = 0;
 
 	virtual RenderResource* CreateVertexBuffer(uint32_t inCount, uint32_t inStride) = 0;
 	virtual RenderResource* CreateVertexBuffer(uint32_t inCount, uint32_t inStride, void* inInitialData) = 0;
@@ -43,14 +43,16 @@ public:
 	virtual RenderResource* CreateCommittedResource(const RHIResourceDesc& inResourceDesc, RenderResource* inUploadResource, void* inInitialData, ResourceLifetime inLifetime = ResourceLifetime::RL_Frame) = 0;
 	virtual RenderResource* CreateCommittedResource(const RHIResourceDesc& inResourceDesc, RenderResource** outUploadResource, void* inInitialData, ResourceLifetime inLifetime = ResourceLifetime::RL_Frame) = 0;
 
+	virtual void CopyToBuffer(RenderResource* InBuffer, void* inData, uint32_t inIndexOffset, uint32_t inCount, uint32_t inStride) = 0;
+
 	virtual RHIRootSignature* CreateRootSignature(const RHIRootSignatureDesc& inDesc) const = 0;
 	virtual RHIPipelineState* CreateGraphicsPipelineState(const RHIGraphicsPipelineStateDesc& inDesc) const = 0;
 
 	virtual void SetGraphicsRootSignature(RHIRootSignature* inRootSignature) = 0;
 	virtual void SetPipelineState(RHIPipelineState* inPipelineState) = 0;
 	virtual void SetPrimitiveTopology(PrimitiveTopology inTopology) = 0;
-	virtual void SetVertexBuffer(RenderResourceWithSRV* inVertexBuffer, uint32_t inSlot = 0) = 0;
-	virtual void SetIndexBuffer(RenderResourceWithSRV* inIndexBuffer) = 0;
+	virtual void SetVertexBuffer(RenderResource* inVertexBuffer, uint32_t inSlot = 0) = 0;
+	virtual void SetIndexBuffer(RenderResource* inIndexBuffer) = 0;
 	virtual void SetGraphicsRootConstantBufferView(RenderResource* inBuffer, uint32_t inRootIndex = 0, uint64_t inByteOffset = 0) = 0;
 	virtual void SetGraphicsRootShaderResourceView(RenderResource* inBuffer, uint32_t inRootIndex = 0, uint64_t inByteOffset = 0) = 0;
 	virtual void SetGraphicsRootUnorderedAccessView(RenderResource* inBuffer, uint32_t inRootIndex = 0, uint64_t inByteOffset = 0) = 0;
