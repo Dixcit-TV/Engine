@@ -16,7 +16,7 @@
 #pragma comment (lib, "dxgi.lib")
 #pragma comment (lib, "dxguid.lib")
 
-DX12RHI::DX12RHI(const Viewport& inViewport, const std::unique_ptr<WindowInterface>& inWindow)
+DX12RHI::DX12RHI(const Viewport& inViewport, void* inWindowHandle)
 {
     UINT dxgiFactoryFlags = 0;
     //Enable debug layer if needed
@@ -39,11 +39,6 @@ DX12RHI::DX12RHI(const Viewport& inViewport, const std::unique_ptr<WindowInterfa
     ThrowIfFailed(D3dDevice->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(RenderFrameFence.ReleaseAndGetAddressOf())));
 
     ResourceDescriptorHeap.Initialize(D3dDevice.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 10000, true);
-
-    //Store Hardware decriptor sizes for each types
-    RtvDescriptorSize = D3dDevice->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
-    DsvDescriptorSize = D3dDevice->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
-    CbvSrvDescriptorSize = D3dDevice->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
     DXGI_FORMAT backBufferFormat = DXGI_FORMAT_B8G8R8A8_UNORM;
 
@@ -91,24 +86,13 @@ DX12RHI::DX12RHI(const Viewport& inViewport, const std::unique_ptr<WindowInterfa
     swapChainDesc.SampleDesc.Count = 1;
     swapChainDesc.SampleDesc.Quality = 0;
     swapChainDesc.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
-    swapChainDesc.OutputWindow = (HWND)inWindow->GetHandle();
+    swapChainDesc.OutputWindow = (HWND)inWindowHandle;
     swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
     ThrowIfFailed(DxgiFactory->CreateSwapChain(D3dCmdQueue.Get(), &swapChainDesc, &DxgiSwapChain));
 
-    //Create descriptors
-    D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc;
-    rtvHeapDesc.NodeMask = 0;
-    rtvHeapDesc.NumDescriptors = 2;
-    rtvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
-    rtvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
-    ThrowIfFailed(D3dDevice->CreateDescriptorHeap(&rtvHeapDesc, IID_PPV_ARGS(RtvHeapDescriptor.ReleaseAndGetAddressOf())));
+	RtvHeapDescriptor.Initialize(D3dDevice.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 2, false);
 
-    D3D12_DESCRIPTOR_HEAP_DESC dsvHeapDesc;
-    dsvHeapDesc.NodeMask = 0;
-    dsvHeapDesc.NumDescriptors = 1;
-    dsvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
-    dsvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
-    ThrowIfFailed(D3dDevice->CreateDescriptorHeap(&dsvHeapDesc, IID_PPV_ARGS(DsvHeapDescriptor.ReleaseAndGetAddressOf())));
+	DsvHeapDescriptor.Initialize(D3dDevice.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1, false);
 
     //Create render targets view for back buffer
     for (UINT idx = 0; idx < 2; ++idx)
@@ -178,9 +162,6 @@ DX12RHI::~DX12RHI()
     D3dCmdAlloc = nullptr;
     D3dCmdQueue = nullptr;
     RenderFrameFence = nullptr;
-
-    DsvHeapDescriptor = nullptr;
-    RtvHeapDescriptor = nullptr;
 
     DepthStencilResource = nullptr;
     for (UINT Idx = 0; Idx < 2; ++Idx)

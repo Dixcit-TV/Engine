@@ -6,6 +6,7 @@
 #include "RenderCommandScheduler.h"
 #include "../Gameplay/RenderStates.h"
 #include "../AssetManagement/Mesh.h"
+#include "../Misc/MultiThreading/ThreadPool.h"
 
 class BasicVertexShader final : public Shader<BasicVertexShader, L"../Engine/Resource/Shaders/BaseVertexShader.hlsl", "main", VertexShader>
 {
@@ -19,22 +20,46 @@ class BasicPixelShader final : public Shader<BasicPixelShader, L"../Engine/Resou
 };
 IMPLEMENT_SHADER(BasicPixelShader)
 
-void Renderer::Init(RHIType inType, const Viewport& inViewport, const std::unique_ptr<WindowInterface>& inWindow)
+void Renderer::Run(std::stop_token inStopToken, Viewport inViewPort, void* inWindowHandle)
 {
-    RHI = RHIInterface::Create(inType, inViewport, inWindow);
+    assert(ThreadPool::IsRunningOn(ThreadType::Render));
+
+    Renderer* AppRenderer = Renderer::Create();
+    AppRenderer->Init(RHIType::DX12, inViewPort, inWindowHandle);
+
+    while (!inStopToken.stop_requested())
+    {
+        AppRenderer->RenderFrame();
+
+        Renderer::FrameSyncCounter.release();
+    }
+
+    AppRenderer->Shutdown();
+    delete AppRenderer;
+}
+
+void Renderer::Init(RHIType inType, const Viewport& inViewport, void* inWindowHandle)
+{
+    assert(ThreadPool::IsRunningOn(ThreadType::Render));
+
+    RHI = RHIInterface::Create(inType, inViewport, inWindowHandle);
 
 	ShaderCache::Get().CompileAllShaders(RHI.get());
 }
 
 void Renderer::Shutdown()
 {
-    RenderCommandScheduler::Submit(RHI.get(), Scene);
+    assert(ThreadPool::IsRunningOn(ThreadType::Render));
+
+    RenderCommandScheduler::Submit(RHI.get(), Scene, true);
     RHI->FlushCommandQueue();
     Pipelines.Clear();
 }
 
 void Renderer::RenderFrame()
 {
+    assert(ThreadPool::IsRunningOn(ThreadType::Render));
+
     RHI->StartFrame();
     RenderCommandScheduler::Submit(RHI.get(), Scene);
     Scene.InitViews();

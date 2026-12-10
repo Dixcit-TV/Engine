@@ -13,7 +13,7 @@ struct AppSettings
 class Application
 {
 public:
-	Application() : Settings(), AppWindow(nullptr), AppRenderer(nullptr) {};
+	Application() : Settings(), AppWindow(nullptr) {};
 	virtual ~Application() = default;
 
 	void Run();
@@ -25,6 +25,5 @@ protected:
 
 	AppSettings Settings;
 	std::unique_ptr<WindowInterface> AppWindow;
-	std::unique_ptr<Renderer> AppRenderer;
 };
 

@@ -3,6 +3,8 @@
 #include "../Misc/Timer.h"
 #include "../RHI/RHIInterface.h"
 #include "../Gameplay/ActorManager.h"
+#include "../Renderer/RenderCommandScheduler.h"
+#include "../Misc/MultiThreading/ThreadPool.h"
 
 void Application::Run()
 {
@@ -21,9 +23,7 @@ void Application::Run()
     Timer GameTimer;
     GameTimer.Reset();
 
-    AppRenderer.reset(Renderer::Create());
-    AppRenderer->Init(RHIType::DX12, Settings.Viewport, AppWindow);
-
+    ThreadPool::Get().ScheduleRenderThread(Renderer::Run, Settings.Viewport, AppWindow->GetHandle());
     Initialize();
 
     while (AppWindow->PollWindowEvents() != WindowEvents::Quit)
@@ -37,10 +37,14 @@ void Application::Run()
 
         ActorManager::Get().UpdateRenderStates();
 
-        AppRenderer->RenderFrame();
+        RenderCommandScheduler::NotifyEndOfFrame();
+
+        Renderer::FrameSyncCounter.acquire();
     }
+
+    RenderCommandScheduler::NotifyEndOfFrame();
 
     ActorManager::Get().Shutdown();
     Shutdown();
-    AppRenderer->Shutdown();
+    ThreadPool::Get().Shutdown();
 }

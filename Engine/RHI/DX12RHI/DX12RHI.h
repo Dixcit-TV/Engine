@@ -8,7 +8,6 @@
 #include "../RHIInterface.h"
 
 struct Viewport;
-class WindowInterface;
 class DX12Resource;
 
 using namespace Microsoft::WRL;
@@ -74,7 +73,7 @@ struct DescriptorHeap
 class DX12RHI final : public RHIInterface
 {
 public:
-	DX12RHI(const Viewport& inViewport, const std::unique_ptr<WindowInterface>& inWindow);
+	DX12RHI(const Viewport& inViewport, void* inWindowHandle);
 	~DX12RHI() override;
 
 	void FlushCommandQueue() override;
@@ -128,8 +127,8 @@ private:
 	}
 
 	inline ComPtr<ID3D12Resource> GetCurrentBackBuffer() { return BackBuffers[CurrentBackBufferIndex]; }
-	inline D3D12_CPU_DESCRIPTOR_HANDLE GetBackBufferHandle(INT Index) { return CD3DX12_CPU_DESCRIPTOR_HANDLE(RtvHeapDescriptor->GetCPUDescriptorHandleForHeapStart(), Index, RtvDescriptorSize); }
-	inline D3D12_CPU_DESCRIPTOR_HANDLE GetDepthStencilHandle() { return DsvHeapDescriptor->GetCPUDescriptorHandleForHeapStart(); }
+	inline D3D12_CPU_DESCRIPTOR_HANDLE GetBackBufferHandle(INT Index) { D3D12_CPU_DESCRIPTOR_HANDLE Handle(RtvHeapDescriptor.CpuStart); Handle.ptr += Index * RtvHeapDescriptor.IncrementSize; return Handle; }
+	inline D3D12_CPU_DESCRIPTOR_HANDLE GetDepthStencilHandle() { return DsvHeapDescriptor.CpuStart; }
 
 	DX12Resource* InternalCreateCommittedResource(const RHIResourceDesc& inResourceDesc) const;
 	void InternalUploadToResource(RenderResource* inDestResource, RenderResource* inUploadResource, void* inInitialData) const;
@@ -167,8 +166,8 @@ private:
 	ComPtr<ID3D12CommandAllocator> D3dCmdAlloc;
 	ComPtr<ID3D12GraphicsCommandList> D3dCmdList;
 
-	ComPtr<ID3D12DescriptorHeap> RtvHeapDescriptor;
-	ComPtr<ID3D12DescriptorHeap> DsvHeapDescriptor;
+	DescriptorHeap RtvHeapDescriptor;
+	DescriptorHeap DsvHeapDescriptor;
 
 	DescriptorHeap ResourceDescriptorHeap;
 
@@ -176,10 +175,6 @@ private:
 	UINT64 RenderFrameFenceValue = 0;
 
 	UINT64 NumRenderFrame = 0;
-
-	UINT RtvDescriptorSize = 0;
-	UINT DsvDescriptorSize = 0;
-	UINT CbvSrvDescriptorSize = 0;
 
 	UINT CurrentBackBufferIndex = 0;
 

@@ -23,6 +23,8 @@
     <ClInclude Include="Math\MathHelpers.h" />
     <ClInclude Include="Math\Quaternion.h" />
     <ClInclude Include="AssetManagement\Mesh.h" />
+    <ClInclude Include="Misc\Container\SPSCConcurrentQueue.h" />
+    <ClInclude Include="Misc\MultiThreading\ThreadPool.h" />
     <ClInclude Include="Misc\String.h" />
     <ClInclude Include="Renderer\Rendering\MeshRendering.h" />
     <ClInclude Include="Misc\EnumHelpers.h" />

@@ -6,7 +6,7 @@
 #include "../RHI/RHIInterface.h"
 #include "RenderResource.h"
 
-class ShaderCache : public Singleton<ShaderCache>
+class ShaderCache final : public Singleton<ShaderCache>
 {
 public:
 	virtual ~ShaderCache() override = default;
@@ -29,11 +29,10 @@ public:
 		}
 	}
 
-protected:
+private:
 	friend class Singleton<ShaderCache>;
 
 	explicit ShaderCache() = default;
 
-private:
 	std::unordered_set<ShaderInterface*, Hash::HasherFromPtr<ShaderInterface>> Shaders;
 };
