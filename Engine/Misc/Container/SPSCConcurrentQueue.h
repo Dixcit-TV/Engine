@@ -87,7 +87,7 @@ public:
         }
         else 
         {
-            std::optional<T> result(std::move(*Object));
+            std::optional<T> result(std::in_place, std::move(*Object));
 			Current->Destroy(TailIndex);
             Current->Tail.store(TailIndex + 1, std::memory_order_release);
             return result;
